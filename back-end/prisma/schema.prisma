@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  TENANT_ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum PageStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum TenantStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model Tenant {
+  id                String       @id @default(uuid())
+  name              String
+  slug              String       @unique
+  wechatAppId       String       @unique @map("wechat_app_id")
+  wechatAppSecret   String       @map("wechat_app_secret")
+  status            TenantStatus @default(ACTIVE)
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+
+  users User[]
+  pages Page[]
+
+  @@map("tenants")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  name         String?
+  role         UserRole @default(EDITOR)
+  tenantId     String?  @map("tenant_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  tenant       Tenant?       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  pageVersions PageVersion[]
+
+  @@index([tenantId])
+  @@map("users")
+}
+
+model Page {
+  id              String     @id @default(uuid())
+  tenantId        String     @map("tenant_id")
+  slug            String
+  title           String
+  status          PageStatus @default(DRAFT)
+  config          Json
+  publishedConfig Json?      @map("published_config")
+  publishedAt     DateTime?  @map("published_at")
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  versions PageVersion[]
+
+  @@unique([tenantId, slug])
+  @@index([tenantId])
+  @@map("pages")
+}
+
+model PageVersion {
+  id        String   @id @default(uuid())
+  pageId    String   @map("page_id")
+  config    Json
+  version   Int
+  createdBy String?  @map("created_by")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  page Page  @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+
+  @@index([pageId])
+  @@map("page_versions")
+}

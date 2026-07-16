@@ -1,0 +1,5 @@
+packages:
+  - 'packages/*'
+  - 'back-end'
+  - 'admin-front-end'
+  - 'wechat-front-end'
