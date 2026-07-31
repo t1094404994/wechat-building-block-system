@@ -4,12 +4,12 @@
 
 ## 技术栈
 
-| 模块 | 技术 |
-|------|------|
-| 共享类型 | TypeScript + Zod (`packages/shared`) |
-| 管理后台 | pnpm + React + Vite + SWC + MUI + dnd-kit |
-| 后端 | pnpm + Node + Express + Prisma + PostgreSQL + Redis |
-| 小程序 | Taro 4 + NutUI + React |
+| 模块     | 技术                                                |
+| -------- | --------------------------------------------------- |
+| 共享类型 | TypeScript + Zod (`packages/shared`)                |
+| 管理后台 | pnpm + React + Vite + SWC + MUI + dnd-kit           |
+| 后端     | pnpm + Node + Express + Prisma + PostgreSQL + Redis |
+| 小程序   | Taro 4 + NutUI + React                              |
 
 ## 快速开始
 
@@ -24,7 +24,7 @@ pnpm build:shared
 
 ```bash
 pnpm docker:up
-cp .env.example .env
+cp .env.example back-end/.env
 ```
 
 ### 3. 初始化数据库
@@ -50,9 +50,9 @@ pnpm dev:weapp      # 微信小程序开发者工具
 
 ## 演示账号
 
-| 角色 | 邮箱 | 密码 |
-|------|------|------|
-| 超级管理员 | admin@example.com | admin123 |
+| 角色       | 邮箱               | 密码      |
+| ---------- | ------------------ | --------- |
+| 超级管理员 | admin@example.com  | admin123  |
 | 租户管理员 | tenant@example.com | tenant123 |
 
 演示租户 AppID: `wx_demo_app_id`

@@ -4,12 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc",
+    "build": "pnpm --filter @repo/shared build && tsc",
     "start": "node dist/index.js",
+    "predev": "pnpm --filter @repo/shared build",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",
-    "db:seed": "tsx prisma/seed.ts"
+    "db:seed": "pnpm --filter @repo/shared build && tsx prisma/seed.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.1.0",

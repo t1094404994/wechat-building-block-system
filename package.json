@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "pnpm run --parallel dev:backend dev:admin dev:wechat-h5",
+    "dev": "pnpm --parallel --filter back-end --filter admin-front-end --filter wechat-front-end dev",
     "dev:backend": "pnpm --filter back-end dev",
     "dev:admin": "pnpm --filter admin-front-end dev",
-    "dev:wechat-h5": "pnpm --filter wechat-front-end dev:h5",
+    "dev:wechat-h5": "pnpm --filter wechat-front-end dev",
     "dev:weapp": "pnpm --filter wechat-front-end dev:weapp",
     "build": "pnpm run -r build",
     "build:shared": "pnpm --filter @repo/shared build",
