@@ -9,6 +9,8 @@ export type BlockNode = {
   props: Record<string, unknown>;
   style?: z.infer<typeof blockStyleSchema>;
   children?: BlockNode[];
+  /** 0-based column index when nested under a Grid */
+  column?: number;
 };
 
 export const blockNodeSchema: z.ZodType<BlockNode> = z.lazy(() =>
@@ -18,6 +20,7 @@ export const blockNodeSchema: z.ZodType<BlockNode> = z.lazy(() =>
     props: z.record(z.unknown()),
     style: blockStyleSchema.optional(),
     children: z.array(blockNodeSchema).optional(),
+    column: z.number().int().min(0).max(3).optional(),
   })
 );
 

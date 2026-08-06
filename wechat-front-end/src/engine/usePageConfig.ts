@@ -2,7 +2,14 @@ import Taro from '@tarojs/taro';
 import { useState, useEffect, useCallback } from 'react';
 import type { PageConfig } from '@repo/shared';
 import { validatePageConfig } from '@repo/shared';
-import { API_BASE_URL, WECHAT_APP_ID, getPreviewToken, isPreviewMode } from '../config/env';
+import {
+  API_BASE_URL,
+  WECHAT_APP_ID,
+  getPreviewToken,
+  isPreviewMode,
+  getPreviewTenantId,
+  getPreviewMode,
+} from '../config/env';
 
 interface PageConfigResult {
   config: PageConfig | null;
@@ -18,14 +25,18 @@ function cacheKey(slug: string) {
 async function fetchPageConfig(slug: string): Promise<PageConfig> {
   const preview = isPreviewMode();
   const token = getPreviewToken();
-  const mode = typeof window !== 'undefined'
-    ? new URLSearchParams(window.location.search).get('mode') || 'draft'
-    : 'draft';
+  const mode = getPreviewMode();
+  const tenantId = getPreviewTenantId();
 
   if (preview && token) {
+    const qs = new URLSearchParams({ mode });
+    if (tenantId) qs.set('tenantId', tenantId);
     const res = await Taro.request({
-      url: `${API_BASE_URL}/preview/pages/${slug}?mode=${mode}`,
-      header: { Authorization: `Bearer ${token}` },
+      url: `${API_BASE_URL}/preview/pages/${slug}?${qs.toString()}`,
+      header: {
+        Authorization: `Bearer ${token}`,
+        ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
+      },
     });
     if (res.statusCode !== 200) throw new Error('Failed to load preview config');
     return validatePageConfig((res.data as { config: unknown }).config);

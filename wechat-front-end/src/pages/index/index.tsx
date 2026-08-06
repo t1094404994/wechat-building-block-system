@@ -4,18 +4,22 @@ import Taro from '@tarojs/taro';
 import { BlockRenderer } from '../../engine/BlockRenderer';
 import { usePageConfig } from '../../engine/usePageConfig';
 import { useAppContext } from '../../engine/AppConfigProvider';
+import { CustomTabBar } from '../../components/CustomTabBar';
 import './index.less';
 
 function Index() {
   const { appConfig, loading: appLoading } = useAppContext();
   const slug = appConfig.homePageSlug || 'home';
   const { config, loading, error } = usePageConfig(slug);
+  const tabEnabled = appConfig.tabBar.enabled && appConfig.tabBar.list.length > 0;
 
   React.useEffect(() => {
     if (config?.meta.title) {
       Taro.setNavigationBarTitle({ title: config.meta.title });
+    } else if (appConfig.window.navigationBarTitleText) {
+      Taro.setNavigationBarTitle({ title: appConfig.window.navigationBarTitleText });
     }
-  }, [config?.meta.title]);
+  }, [config?.meta.title, appConfig.window.navigationBarTitleText]);
 
   if (appLoading || loading) {
     return (
@@ -35,10 +39,15 @@ function Index() {
 
   return (
     <View
-      className="dynamic-page"
+      className={`dynamic-page${tabEnabled ? ' dynamic-page--with-tabbar' : ''}`}
       style={{ backgroundColor: config.meta.backgroundColor || 'var(--theme-bg, #f5f5f5)' }}
     >
       <BlockRenderer blocks={config.blocks} />
+      <CustomTabBar
+        tabBar={appConfig.tabBar}
+        currentSlug={slug}
+        homePageSlug={appConfig.homePageSlug}
+      />
     </View>
   );
 }

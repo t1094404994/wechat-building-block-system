@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from '@tarojs/components';
 import type { BlockNode, GridProps } from '@repo/shared';
+import { groupChildrenByColumn } from '@repo/shared';
 import './blocks.less';
 
 interface BlockProps {
@@ -10,7 +11,8 @@ interface BlockProps {
 
 export function GridBlock({ block, renderChildren }: BlockProps) {
   const props = block.props as GridProps;
-  const children = block.children || [];
+  const columns = Math.max(1, Math.min(4, props.columns || 2));
+  const buckets = groupChildrenByColumn(block.children || [], columns);
 
   return (
     <View
@@ -18,11 +20,15 @@ export function GridBlock({ block, renderChildren }: BlockProps) {
       style={{
         ...(block.style as React.CSSProperties),
         display: 'grid',
-        gridTemplateColumns: `repeat(${props.columns}, 1fr)`,
+        gridTemplateColumns: `repeat(${columns}, 1fr)`,
         gap: `${props.gap}px`,
       }}
     >
-      {renderChildren ? renderChildren(children) : null}
+      {buckets.map((colChildren, colIndex) => (
+        <View key={colIndex} className="block-grid-col">
+          {renderChildren ? renderChildren(colChildren) : null}
+        </View>
+      ))}
     </View>
   );
 }

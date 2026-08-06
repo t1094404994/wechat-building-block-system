@@ -35,7 +35,7 @@ export function ThemeSettingsPage() {
   const { data, isLoading } = useQuery({
     queryKey: ['theme', tenantId],
     queryFn: () => api.getThemeConfig(),
-    enabled: Boolean(tenantId) || user?.role === 'SUPER_ADMIN',
+    enabled: Boolean(tenantId),
   });
 
   useEffect(() => {

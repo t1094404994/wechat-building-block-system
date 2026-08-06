@@ -37,6 +37,7 @@ import {
   findBlock,
   findParentId,
   insertBlockAt,
+  insertBlockIntoColumn,
   removeBlockFromTree,
   updateBlockInTree,
   updatePageConfigBlocks,
@@ -55,11 +56,25 @@ import { PreviewPanel } from '../preview/PreviewPanel';
 import { VersionHistoryDialog } from './VersionHistoryDialog';
 import { useConfigHistory } from './hooks/useConfigHistory';
 
-function resolveContainerId(overId: string | number): string | undefined {
+function parseDropTarget(overId: string | number): {
+  containerId?: string;
+  columnIndex?: number;
+  isRoot?: boolean;
+  isContainer?: boolean;
+} {
   const id = String(overId);
-  if (id === 'root-canvas') return undefined;
-  if (id.startsWith('container-')) return id.replace('container-', '');
-  return undefined;
+  if (id === 'root-canvas') return { isRoot: true, containerId: undefined };
+  if (id.startsWith('grid-col-')) {
+    const rest = id.slice('grid-col-'.length);
+    const lastDash = rest.lastIndexOf('-');
+    const containerId = rest.slice(0, lastDash);
+    const columnIndex = Number(rest.slice(lastDash + 1));
+    return { containerId, columnIndex, isContainer: true };
+  }
+  if (id.startsWith('container-')) {
+    return { containerId: id.replace('container-', ''), isContainer: true };
+  }
+  return {};
 }
 
 export function PageBuilderPage() {
@@ -145,7 +160,7 @@ export function PageBuilderPage() {
   );
 
   const handleAddBlock = useCallback(
-    (type: ComponentType, parentId?: string) => {
+    (type: ComponentType, parentId?: string, column?: number) => {
       if (!config) return;
       const block = createBlockFromType(type, uuidv4());
       let blocks = config.blocks;
@@ -157,7 +172,11 @@ export function PageBuilderPage() {
           setSnack({ msg: '无法嵌套到此容器', severity: 'error' });
           return;
         }
-        blocks = insertBlockAt(blocks, block, parent.block.children?.length || 0, parentId);
+        if (parent.block.type === 'Grid' && typeof column === 'number') {
+          blocks = insertBlockIntoColumn(blocks, block, parentId, column);
+        } else {
+          blocks = insertBlockAt(blocks, block, parent.block.children?.length || 0, parentId);
+        }
       } else {
         blocks = [...blocks, block];
       }
@@ -172,31 +191,34 @@ export function PageBuilderPage() {
     if (!config || !over) return;
 
     const activeData = active.data.current;
+    const drop = parseDropTarget(over.id);
 
     if (activeData?.fromPalette) {
       const type = activeData.type as ComponentType;
       const block = createBlockFromType(type, uuidv4());
-      const containerId = resolveContainerId(over.id);
 
-      if (containerId !== undefined) {
-        if (containerId) {
-          const parent = findBlock(config.blocks, containerId);
-          if (!parent) return;
-          const depth = getBlockDepth(config.blocks, containerId);
-          if (!canNestInto(parent.block.type, depth)) {
-            setSnack({ msg: '无法嵌套到此容器', severity: 'error' });
-            return;
-          }
-          const blocks = insertBlockAt(
+      if (drop.isRoot) {
+        setConfig(updatePageConfigBlocks(config, [...config.blocks, block]));
+      } else if (drop.isContainer && drop.containerId) {
+        const parent = findBlock(config.blocks, drop.containerId);
+        if (!parent) return;
+        const depth = getBlockDepth(config.blocks, drop.containerId);
+        if (!canNestInto(parent.block.type, depth)) {
+          setSnack({ msg: '无法嵌套到此容器', severity: 'error' });
+          return;
+        }
+        let blocks: BlockNode[];
+        if (typeof drop.columnIndex === 'number') {
+          blocks = insertBlockIntoColumn(config.blocks, block, drop.containerId, drop.columnIndex);
+        } else {
+          blocks = insertBlockAt(
             config.blocks,
             block,
             parent.block.children?.length || 0,
-            containerId
+            drop.containerId
           );
-          setConfig(updatePageConfigBlocks(config, blocks));
-        } else {
-          setConfig(updatePageConfigBlocks(config, [...config.blocks, block]));
         }
+        setConfig(updatePageConfigBlocks(config, blocks));
       } else {
         const overFound = findBlock(config.blocks, String(over.id));
         if (overFound) {
@@ -222,16 +244,17 @@ export function PageBuilderPage() {
     const activeBlock = structuredClone(activeFound.block);
     blocks = removeBlockFromTree(blocks, activeId);
 
-    const containerId = resolveContainerId(overId);
-    if (containerId !== undefined) {
-      if (containerId) {
-        const parent = findBlock(blocks, containerId);
-        if (!parent) return;
-        const depth = getBlockDepth(blocks, containerId);
-        if (!canNestInto(parent.block.type, depth)) return;
-        blocks = insertBlockAt(blocks, activeBlock, parent.block.children?.length || 0, containerId);
+    if (drop.isRoot) {
+      blocks = [...blocks, activeBlock];
+    } else if (drop.isContainer && drop.containerId) {
+      const parent = findBlock(blocks, drop.containerId);
+      if (!parent) return;
+      const depth = getBlockDepth(blocks, drop.containerId);
+      if (!canNestInto(parent.block.type, depth)) return;
+      if (typeof drop.columnIndex === 'number') {
+        blocks = insertBlockIntoColumn(blocks, activeBlock, drop.containerId, drop.columnIndex);
       } else {
-        blocks = [...blocks, activeBlock];
+        blocks = insertBlockAt(blocks, activeBlock, parent.block.children?.length || 0, drop.containerId);
       }
     } else {
       const overFound = findBlock(blocks, overId);
@@ -368,6 +391,7 @@ export function PageBuilderPage() {
               onChange={handleBlockChange}
               onDelete={handleDelete}
               onDuplicate={handleDuplicate}
+              onAddChild={(parentId, type, column) => handleAddBlock(type, parentId, column)}
             />
           </Grid>
           <Grid item xs={12} md={2} sx={{ height: '100%' }}>

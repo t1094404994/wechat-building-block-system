@@ -3,12 +3,16 @@ import { View, Text } from '@tarojs/components';
 import Taro, { useRouter } from '@tarojs/taro';
 import { BlockRenderer } from '../../engine/BlockRenderer';
 import { usePageConfig } from '../../engine/usePageConfig';
+import { useAppContext } from '../../engine/AppConfigProvider';
+import { CustomTabBar } from '../../components/CustomTabBar';
 import './index.less';
 
 function DynamicPage() {
   const router = useRouter();
-  const slug = router.params.slug || 'home';
+  const { appConfig } = useAppContext();
+  const slug = router.params.slug || appConfig.homePageSlug || 'home';
   const { config, loading, error } = usePageConfig(slug);
+  const tabEnabled = appConfig.tabBar.enabled && appConfig.tabBar.list.length > 0;
 
   React.useEffect(() => {
     if (config?.meta.title) {
@@ -34,10 +38,15 @@ function DynamicPage() {
 
   return (
     <View
-      className="dynamic-page"
+      className={`dynamic-page${tabEnabled ? ' dynamic-page--with-tabbar' : ''}`}
       style={{ backgroundColor: config.meta.backgroundColor || '#f5f5f5' }}
     >
       <BlockRenderer blocks={config.blocks} />
+      <CustomTabBar
+        tabBar={appConfig.tabBar}
+        currentSlug={slug}
+        homePageSlug={appConfig.homePageSlug}
+      />
     </View>
   );
 }

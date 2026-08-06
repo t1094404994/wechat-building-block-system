@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect } from 'react';
 import Taro from '@tarojs/taro';
 import type { AppConfig, ThemeConfig } from '@repo/shared';
-import { themeTokensToCss, createDefaultAppConfig, createDefaultThemeConfig } from '@repo/shared';
+import { themeTokensToCssVars, createDefaultAppConfig, createDefaultThemeConfig } from '@repo/shared';
 import { useAppConfig } from './useAppConfig';
 
 interface AppContextValue {
@@ -27,11 +27,21 @@ export function AppConfigProvider({ children }: { children: React.ReactNode }) {
     if (appConfig?.window.navigationBarTitleText) {
       Taro.setNavigationBarTitle({ title: appConfig.window.navigationBarTitleText });
     }
-  }, [appConfig?.window.navigationBarTitleText]);
+    if (appConfig?.window.navigationBarBackgroundColor) {
+      Taro.setNavigationBarColor({
+        frontColor: appConfig.window.navigationBarTextStyle === 'white' ? '#ffffff' : '#000000',
+        backgroundColor: appConfig.window.navigationBarBackgroundColor,
+      }).catch(() => {});
+    }
+  }, [
+    appConfig?.window.navigationBarTitleText,
+    appConfig?.window.navigationBarBackgroundColor,
+    appConfig?.window.navigationBarTextStyle,
+  ]);
 
   useEffect(() => {
     if (themeConfig && typeof document !== 'undefined') {
-      const vars = themeTokensToCss(themeConfig.tokens);
+      const vars = themeTokensToCssVars(themeConfig.tokens);
       Object.entries(vars).forEach(([key, val]) => {
         document.documentElement.style.setProperty(key, val);
       });

@@ -10,16 +10,41 @@ import {
   MenuItem,
   Typography,
   Divider,
+  Menu,
+  ListItemIcon,
+  ListItemText,
 } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
-import { useState } from 'react';
-import type { BlockNode, BlockStyle, ComponentDefinition } from '@repo/shared';
+import AddIcon from '@mui/icons-material/Add';
+import TextFieldsIcon from '@mui/icons-material/TextFields';
+import ImageIcon from '@mui/icons-material/Image';
+import ViewCarouselIcon from '@mui/icons-material/ViewCarousel';
+import SmartButtonIcon from '@mui/icons-material/SmartButton';
+import GridViewIcon from '@mui/icons-material/GridView';
+import HeightIcon from '@mui/icons-material/Height';
+import CropSquareIcon from '@mui/icons-material/CropSquare';
+import SwipeIcon from '@mui/icons-material/Swipe';
+import ListIcon from '@mui/icons-material/List';
+import React, { useState } from 'react';
+import { v4 as uuidv4 } from 'uuid';
+import type {
+  BlockNode,
+  BlockStyle,
+  ComponentDefinition,
+  ComponentType,
+  GridProps,
+  ListItem,
+  NavigationAction,
+  SwiperSlide,
+} from '@repo/shared';
 import {
   getComponentDefinition,
+  componentRegistry,
   BLOCK_STYLE_FIELD_KEYS,
+  DEFAULT_NAVIGATION_ACTION,
   type BlockStyleFieldKey,
 } from '@repo/shared';
 import { AssetPicker } from '../assets/AssetPicker';
@@ -29,6 +54,7 @@ interface PropertyPanelProps {
   onChange: (block: BlockNode) => void;
   onDelete: (id: string) => void;
   onDuplicate: (id: string) => void;
+  onAddChild?: (parentId: string, type: ComponentType, column?: number) => void;
 }
 
 const STYLE_LABELS: Record<BlockStyleFieldKey, string> = {
@@ -43,6 +69,226 @@ const STYLE_LABELS: Record<BlockStyleFieldKey, string> = {
   borderRadius: '圆角',
   backgroundColor: '背景色',
 };
+
+const ICON_MAP: Record<string, React.ReactNode> = {
+  TextFields: <TextFieldsIcon fontSize="small" />,
+  Image: <ImageIcon fontSize="small" />,
+  ViewCarousel: <ViewCarouselIcon fontSize="small" />,
+  SmartButton: <SmartButtonIcon fontSize="small" />,
+  GridView: <GridViewIcon fontSize="small" />,
+  Height: <HeightIcon fontSize="small" />,
+  CropSquare: <CropSquareIcon fontSize="small" />,
+  Swipe: <SwipeIcon fontSize="small" />,
+  List: <ListIcon fontSize="small" />,
+};
+
+function ActionEditor({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: NavigationAction | undefined;
+  onChange: (action: NavigationAction) => void;
+}) {
+  const action = value ?? DEFAULT_NAVIGATION_ACTION;
+  return (
+    <Box sx={{ mb: 1 }}>
+      <Typography variant="caption" color="text.secondary" sx={{ mb: 0.5, display: 'block' }}>
+        {label}
+      </Typography>
+      <TextField
+        fullWidth
+        size="small"
+        select
+        label="动作类型"
+        value={action.type}
+        onChange={(e) => {
+          const type = e.target.value as NavigationAction['type'];
+          if (type === 'none') onChange({ type: 'none' });
+          else if (type === 'page') onChange({ type: 'page', slug: action.type === 'page' ? action.slug : 'home' });
+          else if (type === 'url') onChange({ type: 'url', url: action.type === 'url' ? action.url : 'https://' });
+          else onChange({ type: 'phone', phone: action.type === 'phone' ? action.phone : '' });
+        }}
+        margin="dense"
+      >
+        <MenuItem value="none">无</MenuItem>
+        <MenuItem value="page">跳转页面</MenuItem>
+        <MenuItem value="url">打开链接</MenuItem>
+        <MenuItem value="phone">拨打电话</MenuItem>
+      </TextField>
+      {action.type === 'page' && (
+        <TextField
+          fullWidth
+          size="small"
+          label="页面 Slug"
+          value={action.slug}
+          onChange={(e) => onChange({ type: 'page', slug: e.target.value })}
+          margin="dense"
+        />
+      )}
+      {action.type === 'url' && (
+        <TextField
+          fullWidth
+          size="small"
+          label="链接地址"
+          value={action.url}
+          onChange={(e) => onChange({ type: 'url', url: e.target.value })}
+          margin="dense"
+        />
+      )}
+      {action.type === 'phone' && (
+        <TextField
+          fullWidth
+          size="small"
+          label="电话号码"
+          value={action.phone}
+          onChange={(e) => onChange({ type: 'phone', phone: e.target.value })}
+          margin="dense"
+        />
+      )}
+    </Box>
+  );
+}
+
+function SlidesEditor({
+  value,
+  onChange,
+}: {
+  value: SwiperSlide[];
+  onChange: (slides: SwiperSlide[]) => void;
+}) {
+  const slides = Array.isArray(value) ? value : [];
+
+  const updateSlide = (index: number, patch: Partial<SwiperSlide>) => {
+    const next = slides.map((s, i) => (i === index ? { ...s, ...patch } : s));
+    onChange(next);
+  };
+
+  const addSlide = () => {
+    onChange([
+      ...slides,
+      {
+        id: uuidv4(),
+        image: 'https://via.placeholder.com/750x300/1677ff/ffffff?text=Slide',
+        title: `轮播 ${slides.length + 1}`,
+      },
+    ]);
+  };
+
+  const removeSlide = (index: number) => {
+    onChange(slides.filter((_, i) => i !== index));
+  };
+
+  return (
+    <Box sx={{ mb: 1 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+        <Typography variant="subtitle2">轮播项 ({slides.length})</Typography>
+        <Button size="small" startIcon={<AddIcon />} onClick={addSlide}>
+          添加
+        </Button>
+      </Box>
+      {slides.map((slide, index) => (
+        <Paper key={slide.id} variant="outlined" sx={{ p: 1.5, mb: 1 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
+            <Typography variant="caption">第 {index + 1} 项</Typography>
+            <IconButton size="small" color="error" onClick={() => removeSlide(index)} disabled={slides.length <= 1}>
+              <DeleteIcon fontSize="small" />
+            </IconButton>
+          </Box>
+          <TextField
+            fullWidth
+            size="small"
+            label="图片 URL"
+            value={slide.image}
+            onChange={(e) => updateSlide(index, { image: e.target.value })}
+            margin="dense"
+          />
+          <AssetPicker onSelect={(url) => updateSlide(index, { image: url })} label="从素材库选择" />
+          <TextField
+            fullWidth
+            size="small"
+            label="标题"
+            value={slide.title || ''}
+            onChange={(e) => updateSlide(index, { title: e.target.value })}
+            margin="dense"
+          />
+        </Paper>
+      ))}
+    </Box>
+  );
+}
+
+function ListItemsEditor({
+  value,
+  onChange,
+}: {
+  value: ListItem[];
+  onChange: (items: ListItem[]) => void;
+}) {
+  const items = Array.isArray(value) ? value : [];
+
+  const updateItem = (index: number, patch: Partial<ListItem>) => {
+    onChange(items.map((item, i) => (i === index ? { ...item, ...patch } : item)));
+  };
+
+  const addItem = () => {
+    onChange([
+      ...items,
+      { id: uuidv4(), title: `列表项 ${items.length + 1}`, description: '' },
+    ]);
+  };
+
+  const removeItem = (index: number) => {
+    onChange(items.filter((_, i) => i !== index));
+  };
+
+  return (
+    <Box sx={{ mb: 1 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+        <Typography variant="subtitle2">列表项 ({items.length})</Typography>
+        <Button size="small" startIcon={<AddIcon />} onClick={addItem}>
+          添加
+        </Button>
+      </Box>
+      {items.map((item, index) => (
+        <Paper key={item.id} variant="outlined" sx={{ p: 1.5, mb: 1 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
+            <Typography variant="caption">第 {index + 1} 项</Typography>
+            <IconButton size="small" color="error" onClick={() => removeItem(index)} disabled={items.length <= 1}>
+              <DeleteIcon fontSize="small" />
+            </IconButton>
+          </Box>
+          <TextField
+            fullWidth
+            size="small"
+            label="标题"
+            value={item.title}
+            onChange={(e) => updateItem(index, { title: e.target.value })}
+            margin="dense"
+          />
+          <TextField
+            fullWidth
+            size="small"
+            label="描述"
+            value={item.description || ''}
+            onChange={(e) => updateItem(index, { description: e.target.value })}
+            margin="dense"
+          />
+          <TextField
+            fullWidth
+            size="small"
+            label="图片 URL"
+            value={item.image || ''}
+            onChange={(e) => updateItem(index, { image: e.target.value })}
+            margin="dense"
+          />
+          <AssetPicker onSelect={(url) => updateItem(index, { image: url })} label="从素材库选择" />
+        </Paper>
+      ))}
+    </Box>
+  );
+}
 
 function renderField(
   field: ComponentDefinition['propFields'][number],
@@ -142,6 +388,31 @@ function renderField(
           />
         </Box>
       );
+    case 'action':
+      return (
+        <ActionEditor
+          key={field.key}
+          label={field.label}
+          value={value as NavigationAction | undefined}
+          onChange={(action) => onChange(field.key, action)}
+        />
+      );
+    case 'slides':
+      return (
+        <SlidesEditor
+          key={field.key}
+          value={(value as SwiperSlide[]) || []}
+          onChange={(slides) => onChange(field.key, slides)}
+        />
+      );
+    case 'listItems':
+      return (
+        <ListItemsEditor
+          key={field.key}
+          value={(value as ListItem[]) || []}
+          onChange={(items) => onChange(field.key, items)}
+        />
+      );
     case 'json':
       return (
         <TextField
@@ -215,7 +486,77 @@ function StyleEditor({
   );
 }
 
-export function PropertyPanel({ block, onChange, onDelete, onDuplicate }: PropertyPanelProps) {
+function AddChildSection({
+  block,
+  onAddChild,
+}: {
+  block: BlockNode;
+  onAddChild: (parentId: string, type: ComponentType, column?: number) => void;
+}) {
+  const [anchor, setAnchor] = useState<null | HTMLElement>(null);
+  const [column, setColumn] = useState(0);
+  const isGrid = block.type === 'Grid';
+  const columns = isGrid ? Math.max(1, (block.props as GridProps).columns || 2) : 1;
+  const addable = componentRegistry;
+
+  return (
+    <Box sx={{ mb: 2 }}>
+      <Divider sx={{ my: 1.5 }} />
+      <Typography variant="subtitle2" sx={{ mb: 1 }}>
+        添加子组件
+      </Typography>
+      {isGrid && (
+        <TextField
+          fullWidth
+          size="small"
+          select
+          label="放入列"
+          value={column}
+          onChange={(e) => setColumn(Number(e.target.value))}
+          margin="dense"
+          sx={{ mb: 1 }}
+        >
+          {Array.from({ length: columns }, (_, i) => (
+            <MenuItem key={i} value={i}>
+              第 {i + 1} 列
+            </MenuItem>
+          ))}
+        </TextField>
+      )}
+      <Button
+        fullWidth
+        variant="outlined"
+        size="small"
+        startIcon={<AddIcon />}
+        onClick={(e) => setAnchor(e.currentTarget)}
+      >
+        选择组件添加
+      </Button>
+      <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
+        {addable.map((def) => (
+          <MenuItem
+            key={def.type}
+            onClick={() => {
+              onAddChild(block.id, def.type, isGrid ? column : undefined);
+              setAnchor(null);
+            }}
+          >
+            <ListItemIcon>{ICON_MAP[def.icon] || <TextFieldsIcon fontSize="small" />}</ListItemIcon>
+            <ListItemText primary={def.label} />
+          </MenuItem>
+        ))}
+      </Menu>
+    </Box>
+  );
+}
+
+export function PropertyPanel({
+  block,
+  onChange,
+  onDelete,
+  onDuplicate,
+  onAddChild,
+}: PropertyPanelProps) {
   const [styleOpen, setStyleOpen] = useState(false);
 
   if (!block) {
@@ -251,6 +592,10 @@ export function PropertyPanel({ block, onChange, onDelete, onDuplicate }: Proper
       </Typography>
 
       {def.propFields.map((field) => renderField(field, block.props[field.key], handlePropChange))}
+
+      {def.allowChildren && onAddChild && (
+        <AddChildSection block={block} onAddChild={onAddChild} />
+      )}
 
       <Divider sx={{ my: 2 }} />
       <Button

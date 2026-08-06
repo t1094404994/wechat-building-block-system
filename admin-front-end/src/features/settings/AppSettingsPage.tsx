@@ -30,7 +30,7 @@ export function AppSettingsPage() {
   const { data, isLoading } = useQuery({
     queryKey: ['app-config', tenantId],
     queryFn: () => api.getAppConfig(),
-    enabled: Boolean(tenantId) || user?.role === 'SUPER_ADMIN',
+    enabled: Boolean(tenantId),
   });
 
   useEffect(() => {
@@ -205,6 +205,19 @@ export function AppSettingsPage() {
             <Button startIcon={<AddIcon />} size="small" onClick={addTabBarItem} disabled={config.tabBar.list.length >= 5}>
               添加标签
             </Button>
+            <TextField
+              fullWidth
+              label="未选中颜色"
+              type="color"
+              margin="dense"
+              value={config.tabBar.color}
+              onChange={(e) =>
+                setConfig({
+                  ...config,
+                  tabBar: { ...config.tabBar, color: e.target.value },
+                })
+              }
+            />
             <TextField
               fullWidth
               label="选中颜色"

@@ -169,3 +169,51 @@ export function flattenBlocks(blocks: BlockNode[]): BlockNode[] {
   }
   return result;
 }
+
+/** Resolve a child's grid column (falls back to index % columns for legacy data). */
+export function resolveChildColumn(child: BlockNode, index: number, columns: number): number {
+  if (typeof child.column === 'number' && child.column >= 0) {
+    return Math.min(child.column, columns - 1);
+  }
+  return index % columns;
+}
+
+/** Group grid children into column buckets. */
+export function groupChildrenByColumn(children: BlockNode[], columns: number): BlockNode[][] {
+  const buckets: BlockNode[][] = Array.from({ length: columns }, () => []);
+  children.forEach((child, index) => {
+    buckets[resolveChildColumn(child, index, columns)].push(child);
+  });
+  return buckets;
+}
+
+/** Insert a block into a specific grid column (appends within that column). */
+export function insertBlockIntoColumn(
+  blocks: BlockNode[],
+  block: BlockNode,
+  parentId: string,
+  column: number
+): BlockNode[] {
+  const withColumn = { ...block, column };
+  return blocks.map((b) => {
+    if (b.id === parentId) {
+      const columns = Math.max(1, Number((b.props as { columns?: number }).columns) || 2);
+      const col = Math.min(Math.max(0, column), columns - 1);
+      const children = [...(b.children || [])];
+      let insertAt = children.length;
+      for (let i = children.length - 1; i >= 0; i--) {
+        if (resolveChildColumn(children[i], i, columns) === col) {
+          insertAt = i + 1;
+          break;
+        }
+      }
+      const next = [...children];
+      next.splice(insertAt, 0, { ...withColumn, column: col });
+      return { ...b, children: next };
+    }
+    if (b.children) {
+      return { ...b, children: insertBlockIntoColumn(b.children, block, parentId, column) };
+    }
+    return b;
+  });
+}

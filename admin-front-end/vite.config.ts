@@ -3,8 +3,9 @@ import react from '@vitejs/plugin-react-swc';
 
 export default defineConfig({
   plugins: [react()],
+  // Workspace package changes frequently — don't pin a stale prebundle.
   optimizeDeps: {
-    include: ['@repo/shared'],
+    exclude: ['@repo/shared'],
   },
   build: {
     commonjsOptions: {
@@ -13,6 +14,9 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    watch: {
+      ignored: ['!**/node_modules/@repo/shared/**'],
+    },
     proxy: {
       '/api': {
         target: process.env.VITE_API_BASE_URL?.replace(/\/api\/v1$/, '') || 'http://localhost:3300',

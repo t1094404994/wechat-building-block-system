@@ -98,26 +98,47 @@ function ButtonPreview({ block }: PreviewBlockProps) {
 
 function GridPreview({ block }: PreviewBlockProps) {
   const props = block.props as GridProps;
+  const columns = Math.max(1, Math.min(4, props.columns || 2));
+  const buckets = Array.from({ length: columns }, () => [] as typeof block.children);
+  (block.children || []).forEach((child, index) => {
+    const col =
+      typeof child.column === 'number' && child.column >= 0
+        ? Math.min(child.column, columns - 1)
+        : index % columns;
+    buckets[col]!.push(child);
+  });
+
   return (
     <Box sx={{ ...mergeStyle(block) }}>
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: `repeat(${props.columns}, 1fr)`,
+          gridTemplateColumns: `repeat(${columns}, 1fr)`,
           gap: `${props.gap}px`,
           p: 1,
           minHeight: 60,
           border: '1px dashed #ccc',
         }}
       >
-        {(block.children || []).map((child) => (
-          <BlockPreview key={child.id} block={child} />
+        {buckets.map((colChildren, colIndex) => (
+          <Box
+            key={colIndex}
+            sx={{
+              borderRight: colIndex < columns - 1 ? '1px dashed #bbb' : undefined,
+              minHeight: 40,
+              px: 0.5,
+            }}
+          >
+            {(colChildren || []).map((child) => (
+              <BlockPreview key={child.id} block={child} />
+            ))}
+            {!colChildren?.length && (
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center', py: 1 }}>
+                列 {colIndex + 1}
+              </Typography>
+            )}
+          </Box>
         ))}
-        {!block.children?.length && (
-          <Typography variant="caption" color="text.secondary" sx={{ gridColumn: '1 / -1', textAlign: 'center', py: 2 }}>
-            拖入组件到栅格
-          </Typography>
-        )}
       </Box>
     </Box>
   );

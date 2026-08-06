@@ -15,3 +15,14 @@ export function isPreviewMode(): boolean {
   const params = new URLSearchParams(window.location.search);
   return params.get('preview') === '1';
 }
+
+export function getPreviewTenantId(): string | undefined {
+  if (typeof window === 'undefined') return undefined;
+  const params = new URLSearchParams(window.location.search);
+  return params.get('tenantId') || undefined;
+}
+
+export function getPreviewMode(): string {
+  if (typeof window === 'undefined') return 'draft';
+  return new URLSearchParams(window.location.search).get('mode') || 'draft';
+}

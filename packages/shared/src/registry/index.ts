@@ -20,7 +20,10 @@ export type PropFieldType =
   | 'select'
   | 'url'
   | 'json'
-  | 'pageSlug';
+  | 'pageSlug'
+  | 'slides'
+  | 'listItems'
+  | 'action';
 
 export interface PropFieldMeta {
   key: string;
@@ -140,12 +143,7 @@ export const componentRegistry: ComponentDefinition[] = [
         ],
       },
       { key: 'block', label: '块级', type: 'boolean' },
-      {
-        key: 'action',
-        label: '跳转动作',
-        type: 'json',
-        helperText: '{"type":"page","slug":"home"} | {"type":"url","url":"https://..."} | {"type":"phone","phone":"10086"} | {"type":"none"}',
-      },
+      { key: 'action', label: '跳转动作', type: 'action' },
     ],
   },
   {
@@ -194,12 +192,7 @@ export const componentRegistry: ComponentDefinition[] = [
     defaultProps: swiperPropsSchema.parse({}),
     propSchema: swiperPropsSchema,
     propFields: [
-      {
-        key: 'slides',
-        label: '轮播项',
-        type: 'json',
-        helperText: '[{"id":"s1","image":"url","title":"标题","action":{"type":"page","slug":"home"}}]',
-      },
+      { key: 'slides', label: '轮播项', type: 'slides' },
       { key: 'height', label: '高度', type: 'number', min: 100, max: 500 },
       { key: 'autoplay', label: '自动播放', type: 'boolean' },
       { key: 'interval', label: '间隔(ms)', type: 'number', min: 1000, max: 10000 },
@@ -213,12 +206,7 @@ export const componentRegistry: ComponentDefinition[] = [
     defaultProps: listPropsSchema.parse({}),
     propSchema: listPropsSchema,
     propFields: [
-      {
-        key: 'items',
-        label: '列表项',
-        type: 'json',
-        helperText: '[{"id":"i1","title":"标题","description":"描述","image":"url","action":{"type":"page","slug":"home"}}]',
-      },
+      { key: 'items', label: '列表项', type: 'listItems' },
       { key: 'showImage', label: '显示图片', type: 'boolean' },
       { key: 'showArrow', label: '显示箭头', type: 'boolean' },
     ],

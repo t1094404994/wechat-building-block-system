@@ -2,7 +2,14 @@ import Taro from '@tarojs/taro';
 import { useState, useEffect, useCallback } from 'react';
 import type { AppConfig, ThemeConfig } from '@repo/shared';
 import { validateAppConfig, validateThemeConfig, createDefaultAppConfig, createDefaultThemeConfig } from '@repo/shared';
-import { API_BASE_URL, WECHAT_APP_ID, getPreviewToken, isPreviewMode } from '../config/env';
+import {
+  API_BASE_URL,
+  WECHAT_APP_ID,
+  getPreviewToken,
+  isPreviewMode,
+  getPreviewTenantId,
+  getPreviewMode,
+} from '../config/env';
 
 interface AppConfigResult {
   appConfig: AppConfig | null;
@@ -15,6 +22,29 @@ interface AppConfigResult {
 const CACHE_KEY = 'app_config_bundle';
 
 async function fetchAppBundle(): Promise<{ appConfig: AppConfig; themeConfig: ThemeConfig }> {
+  const preview = isPreviewMode();
+  const token = getPreviewToken();
+  const mode = getPreviewMode();
+  const tenantId = getPreviewTenantId();
+
+  if (preview && token) {
+    const qs = new URLSearchParams({ mode });
+    if (tenantId) qs.set('tenantId', tenantId);
+    const res = await Taro.request({
+      url: `${API_BASE_URL}/preview/app?${qs.toString()}`,
+      header: {
+        Authorization: `Bearer ${token}`,
+        ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
+      },
+    });
+    if (res.statusCode !== 200) throw new Error('Failed to load preview app config');
+    const data = res.data as { appConfig: unknown; themeConfig: unknown };
+    return {
+      appConfig: validateAppConfig(data.appConfig ?? createDefaultAppConfig()),
+      themeConfig: validateThemeConfig(data.themeConfig ?? createDefaultThemeConfig()),
+    };
+  }
+
   const res = await Taro.request({
     url: `${API_BASE_URL}/wechat/config/app`,
     header: { 'X-Wechat-AppId': WECHAT_APP_ID },
