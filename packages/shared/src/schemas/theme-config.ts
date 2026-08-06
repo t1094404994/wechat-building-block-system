@@ -34,6 +34,12 @@ export function validateThemeConfig(data: unknown): ThemeConfig {
   return themeConfigSchema.parse(data);
 }
 
+/** Parse theme config; fall back to defaults when stored JSON is invalid/empty. */
+export function parseThemeConfigOrDefault(data: unknown): ThemeConfig {
+  const result = themeConfigSchema.safeParse(data);
+  return result.success ? result.data : createDefaultThemeConfig();
+}
+
 /** Convert theme tokens to CSS custom properties for runtime injection */
 export function themeTokensToCssVars(tokens: ThemeTokens): Record<string, string> {
   return {

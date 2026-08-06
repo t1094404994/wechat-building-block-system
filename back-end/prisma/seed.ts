@@ -41,7 +41,12 @@ async function main() {
 
   const tenant = await prisma.tenant.upsert({
     where: { slug: 'demo' },
-    update: {},
+    update: {
+      appConfig: defaultAppConfig,
+      publishedAppConfig: defaultAppConfig,
+      themeConfig: defaultTheme,
+      publishedThemeConfig: defaultTheme,
+    },
     create: {
       name: 'Demo Tenant',
       slug: 'demo',
@@ -57,7 +62,11 @@ async function main() {
   const tenantAdminHash = await bcrypt.hash('tenant123', 10);
   await prisma.user.upsert({
     where: { email: 'tenant@example.com' },
-    update: {},
+    update: {
+      role: 'TENANT_ADMIN',
+      tenantId: tenant.id,
+      passwordHash: tenantAdminHash,
+    },
     create: {
       email: 'tenant@example.com',
       passwordHash: tenantAdminHash,

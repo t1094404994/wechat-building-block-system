@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import {
-  appConfigSchema,
-  themeConfigSchema,
   createDefaultAppConfig,
   createDefaultThemeConfig,
+  parseAppConfigOrDefault,
+  parseThemeConfigOrDefault,
 } from '@repo/shared';
 import { prisma } from '../../lib/prisma';
 import { cacheGet, cacheSet, appConfigCacheKey } from '../../lib/redis';
@@ -33,10 +33,10 @@ router.get(
     if (!tenant) throw new AppError(404, 'Tenant not found');
 
     const appConfig = tenant.publishedAppConfig
-      ? appConfigSchema.parse(tenant.publishedAppConfig)
+      ? parseAppConfigOrDefault(tenant.publishedAppConfig)
       : createDefaultAppConfig();
     const themeConfig = tenant.publishedThemeConfig
-      ? themeConfigSchema.parse(tenant.publishedThemeConfig)
+      ? parseThemeConfigOrDefault(tenant.publishedThemeConfig)
       : createDefaultThemeConfig();
 
     const result = { appConfig, themeConfig };

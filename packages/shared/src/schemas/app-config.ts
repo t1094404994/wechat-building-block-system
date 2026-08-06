@@ -56,3 +56,9 @@ export function createDefaultAppConfig(): AppConfig {
 export function validateAppConfig(data: unknown): AppConfig {
   return appConfigSchema.parse(data);
 }
+
+/** Parse app config; fall back to defaults when stored JSON is invalid/empty. */
+export function parseAppConfigOrDefault(data: unknown): AppConfig {
+  const result = appConfigSchema.safeParse(data);
+  return result.success ? result.data : createDefaultAppConfig();
+}

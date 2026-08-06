@@ -24,13 +24,14 @@ import { useAuth } from '../../app/AuthProvider';
 export function AppSettingsPage() {
   const queryClient = useQueryClient();
   const { tenantId, user } = useAuth();
+  const effectiveTenantId = user?.role === 'SUPER_ADMIN' ? tenantId : user?.tenantId || tenantId;
   const [config, setConfig] = useState<AppConfig | null>(null);
   const [snack, setSnack] = useState<{ msg: string; severity: 'success' | 'error' } | null>(null);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['app-config', tenantId],
+    queryKey: ['app-config', effectiveTenantId],
     queryFn: () => api.getAppConfig(),
-    enabled: Boolean(tenantId),
+    enabled: Boolean(effectiveTenantId),
   });
 
   useEffect(() => {
@@ -56,13 +57,17 @@ export function AppSettingsPage() {
   });
 
   const { data: pagesData } = useQuery({
-    queryKey: ['pages', tenantId],
+    queryKey: ['pages', effectiveTenantId],
     queryFn: () => api.getPages(),
-    enabled: Boolean(tenantId),
+    enabled: Boolean(effectiveTenantId),
   });
 
-  if (user?.role === 'SUPER_ADMIN' && !tenantId) {
-    return <Typography color="text.secondary">请先在顶部选择租户</Typography>;
+  if (!effectiveTenantId) {
+    return (
+      <Typography color="text.secondary">
+        {user?.role === 'SUPER_ADMIN' ? '请先在顶部选择租户' : '未绑定租户，无法加载应用设置'}
+      </Typography>
+    );
   }
 
   if (isLoading || !config) return <Typography>加载中...</Typography>;

@@ -29,13 +29,14 @@ const TOKEN_FIELDS: { key: keyof ThemeConfig['tokens']; label: string; type?: st
 export function ThemeSettingsPage() {
   const queryClient = useQueryClient();
   const { tenantId, user } = useAuth();
+  const effectiveTenantId = user?.role === 'SUPER_ADMIN' ? tenantId : user?.tenantId || tenantId;
   const [config, setConfig] = useState<ThemeConfig | null>(null);
   const [snack, setSnack] = useState<{ msg: string; severity: 'success' | 'error' } | null>(null);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['theme', tenantId],
+    queryKey: ['theme', effectiveTenantId],
     queryFn: () => api.getThemeConfig(),
-    enabled: Boolean(tenantId),
+    enabled: Boolean(effectiveTenantId),
   });
 
   useEffect(() => {
@@ -60,8 +61,12 @@ export function ThemeSettingsPage() {
     onError: (e: Error) => setSnack({ msg: e.message, severity: 'error' }),
   });
 
-  if (user?.role === 'SUPER_ADMIN' && !tenantId) {
-    return <Typography color="text.secondary">请先在顶部选择租户</Typography>;
+  if (!effectiveTenantId) {
+    return (
+      <Typography color="text.secondary">
+        {user?.role === 'SUPER_ADMIN' ? '请先在顶部选择租户' : '未绑定租户，无法加载主题设置'}
+      </Typography>
+    );
   }
 
   if (isLoading || !config) return <Typography>加载中...</Typography>;

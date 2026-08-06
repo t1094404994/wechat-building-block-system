@@ -5,6 +5,7 @@ import {
   themeConfigSchema,
   createDefaultThemeConfig,
   validateThemeConfig,
+  parseThemeConfigOrDefault,
 } from '@repo/shared';
 import { prisma } from '../../lib/prisma';
 import { cacheDel, appConfigCacheKey } from '../../lib/redis';
@@ -38,12 +39,19 @@ router.get(
   requireRoles('SUPER_ADMIN', 'TENANT_ADMIN', 'EDITOR', 'VIEWER'),
   asyncHandler(async (req: AuthRequest, res) => {
     const tenant = await getTenantOrThrow(getTenantId(req));
-    const themeConfig = tenant.themeConfig
-      ? validateThemeConfig(tenant.themeConfig)
-      : createDefaultThemeConfig();
+    const themeConfig = parseThemeConfigOrDefault(tenant.themeConfig ?? createDefaultThemeConfig());
     const publishedThemeConfig = tenant.publishedThemeConfig
-      ? validateThemeConfig(tenant.publishedThemeConfig)
+      ? parseThemeConfigOrDefault(tenant.publishedThemeConfig)
       : null;
+
+    // Heal empty/invalid draft config so subsequent GETs stay valid
+    if (!themeConfigSchema.safeParse(tenant.themeConfig).success) {
+      await prisma.tenant.update({
+        where: { id: tenant.id },
+        data: { themeConfig: toJson(themeConfig) },
+      });
+    }
+
     res.json({ themeConfig, publishedThemeConfig });
   })
 );
@@ -64,7 +72,7 @@ router.patch(
     res.json({
       themeConfig: validateThemeConfig(tenant.themeConfig),
       publishedThemeConfig: tenant.publishedThemeConfig
-        ? validateThemeConfig(tenant.publishedThemeConfig)
+        ? parseThemeConfigOrDefault(tenant.publishedThemeConfig)
         : null,
     });
   })
@@ -75,18 +83,21 @@ router.post(
   requireRoles('SUPER_ADMIN', 'TENANT_ADMIN', 'EDITOR'),
   asyncHandler(async (req: AuthRequest, res) => {
     const tenant = await getTenantOrThrow(getTenantId(req));
-    const themeConfig = validateThemeConfig(tenant.themeConfig);
+    const themeConfig = parseThemeConfigOrDefault(tenant.themeConfig ?? createDefaultThemeConfig());
 
     const updated = await prisma.tenant.update({
       where: { id: tenant.id },
-      data: { publishedThemeConfig: toJson(themeConfig) },
+      data: {
+        themeConfig: toJson(themeConfig),
+        publishedThemeConfig: toJson(themeConfig),
+      },
     });
 
     await cacheDel(appConfigCacheKey(tenant.wechatAppId));
 
     res.json({
-      themeConfig: validateThemeConfig(updated.themeConfig),
-      publishedThemeConfig: validateThemeConfig(updated.publishedThemeConfig),
+      themeConfig: parseThemeConfigOrDefault(updated.themeConfig),
+      publishedThemeConfig: parseThemeConfigOrDefault(updated.publishedThemeConfig),
     });
   })
 );

@@ -22,7 +22,8 @@ interface PreviewPanelProps {
 }
 
 export function PreviewPanel({ slug, token, mode, onModeChange }: PreviewPanelProps) {
-  const { tenantId } = useAuth();
+  const { tenantId, user } = useAuth();
+  const effectiveTenantId = user?.role === 'SUPER_ADMIN' ? tenantId : user?.tenantId || tenantId;
   const [previewSlug, setPreviewSlug] = useState(slug);
 
   useEffect(() => {
@@ -30,9 +31,9 @@ export function PreviewPanel({ slug, token, mode, onModeChange }: PreviewPanelPr
   }, [slug]);
 
   const { data: pagesData } = useQuery({
-    queryKey: ['pages', tenantId],
+    queryKey: ['pages', effectiveTenantId],
     queryFn: () => api.getPages(),
-    enabled: Boolean(tenantId),
+    enabled: Boolean(effectiveTenantId),
   });
 
   const previewUrl = useMemo(() => {
@@ -43,9 +44,9 @@ export function PreviewPanel({ slug, token, mode, onModeChange }: PreviewPanelPr
       mode,
       t: String(Date.now()),
     });
-    if (tenantId) params.set('tenantId', tenantId);
+    if (effectiveTenantId) params.set('tenantId', effectiveTenantId);
     return `${PREVIEW_BASE_URL}/pages/dynamic/index?${params.toString()}`;
-  }, [previewSlug, token, mode, tenantId]);
+  }, [previewSlug, token, mode, effectiveTenantId]);
 
   const pageOptions = pagesData?.pages?.length
     ? pagesData.pages

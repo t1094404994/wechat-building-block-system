@@ -17,6 +17,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [tenantId, setTenantIdState] = useState<string | null>(api.getTenantId());
 
+  const syncTenantFromUser = useCallback((u: User) => {
+    // Non-super-admins are bound to their tenant — always prefer JWT/user tenantId
+    if (u.role !== 'SUPER_ADMIN' && u.tenantId) {
+      api.setTenantId(u.tenantId);
+      setTenantIdState(u.tenantId);
+      return;
+    }
+    if (u.tenantId && !api.getTenantId()) {
+      api.setTenantId(u.tenantId);
+      setTenantIdState(u.tenantId);
+    }
+  }, []);
+
   const loadUser = useCallback(async () => {
     const token = localStorage.getItem('token');
     if (!token) {
@@ -26,16 +39,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const { user: u } = await api.getMe();
       setUser(u);
-      if (u.tenantId && !api.getTenantId()) {
-        api.setTenantId(u.tenantId);
-        setTenantIdState(u.tenantId);
-      }
+      syncTenantFromUser(u);
     } catch {
       api.setToken(null);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [syncTenantFromUser]);
 
   useEffect(() => {
     loadUser();
@@ -45,10 +55,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { token, user: u } = await api.login(email, password);
     api.setToken(token);
     setUser(u);
-    if (u.tenantId) {
-      api.setTenantId(u.tenantId);
-      setTenantIdState(u.tenantId);
-    }
+    syncTenantFromUser(u);
   };
 
   const logout = () => {

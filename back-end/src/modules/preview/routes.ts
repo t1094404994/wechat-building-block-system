@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import {
   pageConfigSchema,
-  appConfigSchema,
-  themeConfigSchema,
   createDefaultAppConfig,
   createDefaultThemeConfig,
+  parseAppConfigOrDefault,
+  parseThemeConfigOrDefault,
 } from '@repo/shared';
 import { prisma } from '../../lib/prisma';
 import {
@@ -63,20 +63,12 @@ router.get(
     const usePublished = mode === 'published';
 
     const appConfig = usePublished
-      ? tenant.publishedAppConfig
-        ? appConfigSchema.parse(tenant.publishedAppConfig)
-        : createDefaultAppConfig()
-      : tenant.appConfig
-        ? appConfigSchema.parse(tenant.appConfig)
-        : createDefaultAppConfig();
+      ? parseAppConfigOrDefault(tenant.publishedAppConfig ?? createDefaultAppConfig())
+      : parseAppConfigOrDefault(tenant.appConfig ?? createDefaultAppConfig());
 
     const themeConfig = usePublished
-      ? tenant.publishedThemeConfig
-        ? themeConfigSchema.parse(tenant.publishedThemeConfig)
-        : createDefaultThemeConfig()
-      : tenant.themeConfig
-        ? themeConfigSchema.parse(tenant.themeConfig)
-        : createDefaultThemeConfig();
+      ? parseThemeConfigOrDefault(tenant.publishedThemeConfig ?? createDefaultThemeConfig())
+      : parseThemeConfigOrDefault(tenant.themeConfig ?? createDefaultThemeConfig());
 
     res.json({ appConfig, themeConfig });
   })
