@@ -3,9 +3,12 @@ import type { ComponentType } from '../constants';
 import {
   bannerPropsSchema,
   buttonPropsSchema,
+  containerPropsSchema,
   gridPropsSchema,
   imagePropsSchema,
+  listPropsSchema,
   spacerPropsSchema,
+  swiperPropsSchema,
   textPropsSchema,
 } from '../schemas/page-config';
 
@@ -15,7 +18,9 @@ export type PropFieldType =
   | 'boolean'
   | 'color'
   | 'select'
-  | 'url';
+  | 'url'
+  | 'json'
+  | 'pageSlug';
 
 export interface PropFieldMeta {
   key: string;
@@ -24,13 +29,14 @@ export interface PropFieldMeta {
   options?: { label: string; value: string | number | boolean }[];
   min?: number;
   max?: number;
+  helperText?: string;
 }
 
 export interface ComponentDefinition {
   type: ComponentType;
   label: string;
   icon: string;
-  category: 'basic' | 'layout' | 'media';
+  category: 'basic' | 'layout' | 'media' | 'business';
   defaultProps: Record<string, unknown>;
   propSchema: z.ZodObject<z.ZodRawShape>;
   propFields: PropFieldMeta[];
@@ -134,7 +140,12 @@ export const componentRegistry: ComponentDefinition[] = [
         ],
       },
       { key: 'block', label: '块级', type: 'boolean' },
-      { key: 'url', label: '跳转链接', type: 'url' },
+      {
+        key: 'action',
+        label: '跳转动作',
+        type: 'json',
+        helperText: '{"type":"page","slug":"home"} | {"type":"url","url":"https://..."} | {"type":"phone","phone":"10086"} | {"type":"none"}',
+      },
     ],
   },
   {
@@ -151,6 +162,20 @@ export const componentRegistry: ComponentDefinition[] = [
     allowChildren: true,
   },
   {
+    type: 'Container',
+    label: '容器',
+    icon: 'CropSquare',
+    category: 'layout',
+    defaultProps: containerPropsSchema.parse({}),
+    propSchema: containerPropsSchema,
+    propFields: [
+      { key: 'padding', label: '内边距', type: 'number', min: 0, max: 48 },
+      { key: 'backgroundColor', label: '背景色', type: 'color' },
+      { key: 'borderRadius', label: '圆角', type: 'number', min: 0, max: 32 },
+    ],
+    allowChildren: true,
+  },
+  {
     type: 'Spacer',
     label: '间距',
     icon: 'Height',
@@ -159,6 +184,43 @@ export const componentRegistry: ComponentDefinition[] = [
     propSchema: spacerPropsSchema,
     propFields: [
       { key: 'height', label: '高度', type: 'number', min: 4, max: 200 },
+    ],
+  },
+  {
+    type: 'Swiper',
+    label: '轮播',
+    icon: 'Swipe',
+    category: 'media',
+    defaultProps: swiperPropsSchema.parse({}),
+    propSchema: swiperPropsSchema,
+    propFields: [
+      {
+        key: 'slides',
+        label: '轮播项',
+        type: 'json',
+        helperText: '[{"id":"s1","image":"url","title":"标题","action":{"type":"page","slug":"home"}}]',
+      },
+      { key: 'height', label: '高度', type: 'number', min: 100, max: 500 },
+      { key: 'autoplay', label: '自动播放', type: 'boolean' },
+      { key: 'interval', label: '间隔(ms)', type: 'number', min: 1000, max: 10000 },
+    ],
+  },
+  {
+    type: 'List',
+    label: '列表',
+    icon: 'List',
+    category: 'business',
+    defaultProps: listPropsSchema.parse({}),
+    propSchema: listPropsSchema,
+    propFields: [
+      {
+        key: 'items',
+        label: '列表项',
+        type: 'json',
+        helperText: '[{"id":"i1","title":"标题","description":"描述","image":"url","action":{"type":"page","slug":"home"}}]',
+      },
+      { key: 'showImage', label: '显示图片', type: 'boolean' },
+      { key: 'showArrow', label: '显示箭头', type: 'boolean' },
     ],
   },
 ];

@@ -7,14 +7,26 @@ import { BannerBlock } from '../components/blocks/BannerBlock';
 import { ButtonBlock } from '../components/blocks/ButtonBlock';
 import { GridBlock } from '../components/blocks/GridBlock';
 import { SpacerBlock } from '../components/blocks/SpacerBlock';
+import { ContainerBlock } from '../components/blocks/ContainerBlock';
+import { SwiperBlock } from '../components/blocks/SwiperBlock';
+import { ListBlock } from '../components/blocks/ListBlock';
 
-const componentMap: Record<string, React.ComponentType<{ block: BlockNode; renderChildren?: (children: BlockNode[]) => React.ReactNode }>> = {
+const componentMap: Record<
+  string,
+  React.ComponentType<{
+    block: BlockNode;
+    renderChildren?: (children: BlockNode[]) => React.ReactNode;
+  }>
+> = {
   Text: TextBlock,
   Image: ImageBlock,
   Banner: BannerBlock,
   Button: ButtonBlock,
   Grid: GridBlock,
   Spacer: SpacerBlock,
+  Container: ContainerBlock,
+  Swiper: SwiperBlock,
+  List: ListBlock,
 };
 
 interface BlockRendererProps {

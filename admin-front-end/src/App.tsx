@@ -10,6 +10,9 @@ import { DashboardPage } from './features/dashboard/DashboardPage';
 import { PagesPage } from './features/pages/PagesPage';
 import { TenantsPage } from './features/tenants/TenantsPage';
 import { PageBuilderPage } from './features/builder/PageBuilderPage';
+import { AssetsPage } from './features/assets/AssetsPage';
+import { AppSettingsPage } from './features/settings/AppSettingsPage';
+import { ThemeSettingsPage } from './features/settings/ThemeSettingsPage';
 
 const queryClient = new QueryClient();
 
@@ -41,6 +44,9 @@ function AppRoutes() {
         <Route index element={<DashboardPage />} />
         <Route path="pages" element={<PagesPage />} />
         <Route path="pages/:id/builder" element={<PageBuilderPage />} />
+        <Route path="assets" element={<AssetsPage />} />
+        <Route path="settings/app" element={<AppSettingsPage />} />
+        <Route path="settings/theme" element={<ThemeSettingsPage />} />
         <Route path="tenants" element={<TenantsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

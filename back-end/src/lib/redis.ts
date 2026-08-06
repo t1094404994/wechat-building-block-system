@@ -48,3 +48,7 @@ export async function cacheDel(pattern: string): Promise<void> {
 export function pageCacheKey(appId: string, slug: string) {
   return `page:${appId}:${slug}`;
 }
+
+export function appConfigCacheKey(appId: string) {
+  return `app:${appId}`;
+}

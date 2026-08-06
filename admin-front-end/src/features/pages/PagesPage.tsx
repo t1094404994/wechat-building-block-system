@@ -19,6 +19,7 @@ import {
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
+import DeleteIcon from '@mui/icons-material/Delete';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../lib/api';
@@ -31,6 +32,7 @@ export function PagesPage() {
   const [open, setOpen] = useState(false);
   const [slug, setSlug] = useState('');
   const [title, setTitle] = useState('');
+  const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ['pages', tenantId],
@@ -47,10 +49,21 @@ export function PagesPage() {
     },
   });
 
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => api.deletePage(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['pages'] });
+      setDeleteId(null);
+    },
+  });
+
+  const unpublishMutation = useMutation({
+    mutationFn: (id: string) => api.unpublishPage(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['pages'] }),
+  });
+
   if (user?.role === 'SUPER_ADMIN' && !tenantId) {
-    return (
-      <Typography color="text.secondary">请先在顶部选择租户</Typography>
-    );
+    return <Typography color="text.secondary">请先在顶部选择租户</Typography>;
   }
 
   return (
@@ -92,8 +105,20 @@ export function PagesPage() {
                   </TableCell>
                   <TableCell>{new Date(page.updatedAt).toLocaleString()}</TableCell>
                   <TableCell align="right">
-                    <IconButton onClick={() => navigate(`/pages/${page.id}/builder`)}>
+                    <IconButton onClick={() => navigate(`/pages/${page.id}/builder`)} title="编辑">
                       <EditIcon />
+                    </IconButton>
+                    {page.status === 'PUBLISHED' && (
+                      <Button
+                        size="small"
+                        onClick={() => unpublishMutation.mutate(page.id)}
+                        disabled={unpublishMutation.isPending}
+                      >
+                        取消发布
+                      </Button>
+                    )}
+                    <IconButton color="error" onClick={() => setDeleteId(page.id)} title="删除">
+                      <DeleteIcon />
                     </IconButton>
                   </TableCell>
                 </TableRow>
@@ -131,6 +156,24 @@ export function PagesPage() {
             disabled={!slug || !title || createMutation.isPending}
           >
             创建
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={Boolean(deleteId)} onClose={() => setDeleteId(null)}>
+        <DialogTitle>确认删除</DialogTitle>
+        <DialogContent>
+          <Typography>删除后不可恢复，确定删除此页面？</Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteId(null)}>取消</Button>
+          <Button
+            color="error"
+            variant="contained"
+            onClick={() => deleteId && deleteMutation.mutate(deleteId)}
+            disabled={deleteMutation.isPending}
+          >
+            删除
           </Button>
         </DialogActions>
       </Dialog>

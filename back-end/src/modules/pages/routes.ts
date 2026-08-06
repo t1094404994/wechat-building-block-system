@@ -177,6 +177,66 @@ router.post(
   })
 );
 
+router.post(
+  '/:id/unpublish',
+  requireRoles('SUPER_ADMIN', 'TENANT_ADMIN', 'EDITOR'),
+  asyncHandler(async (req: AuthRequest, res) => {
+    const tenantId = getTenantId(req);
+    const page = await getPageForTenant(paramId(req.params.id), tenantId);
+
+    const updated = await prisma.page.update({
+      where: { id: page.id },
+      data: {
+        status: 'DRAFT',
+        publishedConfig: Prisma.DbNull,
+        publishedAt: null,
+      },
+    });
+
+    const tenant = await prisma.tenant.findUnique({ where: { id: tenantId! } });
+    if (tenant) {
+      await cacheDel(pageCacheKey(tenant.wechatAppId, page.slug));
+    }
+
+    res.json({ page: updated });
+  })
+);
+
+router.post(
+  '/:id/restore/:versionId',
+  requireRoles('SUPER_ADMIN', 'TENANT_ADMIN', 'EDITOR'),
+  asyncHandler(async (req: AuthRequest, res) => {
+    const tenantId = getTenantId(req);
+    const page = await getPageForTenant(paramId(req.params.id), tenantId);
+
+    const version = await prisma.pageVersion.findFirst({
+      where: { id: paramId(req.params.versionId), pageId: page.id },
+    });
+    if (!version) throw new AppError(404, 'Version not found');
+
+    const config = pageConfigSchema.parse(version.config);
+    const updated = await prisma.page.update({
+      where: { id: page.id },
+      data: { config: toJson(config) },
+    });
+
+    const latestVersion = await prisma.pageVersion.findFirst({
+      where: { pageId: page.id },
+      orderBy: { version: 'desc' },
+    });
+    await prisma.pageVersion.create({
+      data: {
+        pageId: page.id,
+        config: toJson(config),
+        version: (latestVersion?.version || 0) + 1,
+        createdBy: req.user!.userId,
+      },
+    });
+
+    res.json({ page: updated });
+  })
+);
+
 router.get(
   '/:id/versions',
   requireRoles('SUPER_ADMIN', 'TENANT_ADMIN', 'EDITOR', 'VIEWER'),
@@ -195,6 +255,28 @@ router.get(
       },
     });
     res.json({ versions });
+  })
+);
+
+router.get(
+  '/:id/versions/:versionId',
+  requireRoles('SUPER_ADMIN', 'TENANT_ADMIN', 'EDITOR', 'VIEWER'),
+  asyncHandler(async (req: AuthRequest, res) => {
+    const tenantId = getTenantId(req);
+    await getPageForTenant(paramId(req.params.id), tenantId);
+
+    const version = await prisma.pageVersion.findFirst({
+      where: { id: paramId(req.params.versionId), pageId: paramId(req.params.id) },
+      select: {
+        id: true,
+        version: true,
+        config: true,
+        createdAt: true,
+        user: { select: { email: true, name: true } },
+      },
+    });
+    if (!version) throw new AppError(404, 'Version not found');
+    res.json({ version });
   })
 );
 

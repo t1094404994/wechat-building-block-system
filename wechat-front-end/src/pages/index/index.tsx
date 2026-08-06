@@ -3,10 +3,13 @@ import { View, Text } from '@tarojs/components';
 import Taro from '@tarojs/taro';
 import { BlockRenderer } from '../../engine/BlockRenderer';
 import { usePageConfig } from '../../engine/usePageConfig';
+import { useAppContext } from '../../engine/AppConfigProvider';
 import './index.less';
 
 function Index() {
-  const { config, loading, error } = usePageConfig('home');
+  const { appConfig, loading: appLoading } = useAppContext();
+  const slug = appConfig.homePageSlug || 'home';
+  const { config, loading, error } = usePageConfig(slug);
 
   React.useEffect(() => {
     if (config?.meta.title) {
@@ -14,7 +17,7 @@ function Index() {
     }
   }, [config?.meta.title]);
 
-  if (loading) {
+  if (appLoading || loading) {
     return (
       <View className="page-loading">
         <Text>加载中...</Text>
@@ -33,7 +36,7 @@ function Index() {
   return (
     <View
       className="dynamic-page"
-      style={{ backgroundColor: config.meta.backgroundColor || '#f5f5f5' }}
+      style={{ backgroundColor: config.meta.backgroundColor || 'var(--theme-bg, #f5f5f5)' }}
     >
       <BlockRenderer blocks={config.blocks} />
     </View>

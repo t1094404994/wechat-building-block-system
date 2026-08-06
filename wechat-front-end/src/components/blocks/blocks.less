@@ -3,7 +3,10 @@
 .block-banner,
 .block-button,
 .block-grid,
-.block-spacer {
+.block-spacer,
+.block-container,
+.block-swiper,
+.block-list {
   box-sizing: border-box;
 }
 
@@ -40,4 +43,44 @@
 
 .block-renderer {
   min-height: 100vh;
+}
+
+.block-list__item {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid #eee;
+  background: #fff;
+}
+
+.block-list__image {
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
+  margin-right: 12px;
+  flex-shrink: 0;
+}
+
+.block-list__content {
+  flex: 1;
+  min-width: 0;
+}
+
+.block-list__title {
+  font-size: 14px;
+  color: var(--theme-text, #333);
+  display: block;
+}
+
+.block-list__desc {
+  font-size: 12px;
+  color: var(--theme-text-secondary, #999);
+  display: block;
+  margin-top: 4px;
+}
+
+.block-list__arrow {
+  color: #ccc;
+  font-size: 18px;
+  margin-left: 8px;
 }

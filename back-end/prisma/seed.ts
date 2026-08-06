@@ -1,6 +1,10 @@
 import bcrypt from 'bcryptjs';
 import { PrismaClient } from '@prisma/client';
-import { createEmptyPageConfig } from '@repo/shared';
+import {
+  createEmptyPageConfig,
+  createDefaultAppConfig,
+  createDefaultThemeConfig,
+} from '@repo/shared';
 import { encrypt } from '../src/lib/crypto';
 
 const prisma = new PrismaClient();
@@ -8,7 +12,7 @@ const prisma = new PrismaClient();
 async function main() {
   const passwordHash = await bcrypt.hash('admin123', 10);
 
-  const superAdmin = await prisma.user.upsert({
+  await prisma.user.upsert({
     where: { email: 'admin@example.com' },
     update: {},
     create: {
@@ -19,6 +23,22 @@ async function main() {
     },
   });
 
+  const defaultAppConfig = createDefaultAppConfig();
+  defaultAppConfig.window.navigationBarTitleText = 'Demo 小程序';
+  defaultAppConfig.tabBar = {
+    enabled: true,
+    color: '#999999',
+    selectedColor: '#1677ff',
+    backgroundColor: '#ffffff',
+    borderStyle: 'black',
+    list: [
+      { text: '首页', pageSlug: 'home' },
+      { text: '关于', pageSlug: 'about' },
+    ],
+  };
+
+  const defaultTheme = createDefaultThemeConfig();
+
   const tenant = await prisma.tenant.upsert({
     where: { slug: 'demo' },
     update: {},
@@ -27,6 +47,10 @@ async function main() {
       slug: 'demo',
       wechatAppId: 'wx_demo_app_id',
       wechatAppSecret: encrypt('demo_app_secret'),
+      appConfig: defaultAppConfig,
+      publishedAppConfig: defaultAppConfig,
+      themeConfig: defaultTheme,
+      publishedThemeConfig: defaultTheme,
     },
   });
 
@@ -47,13 +71,23 @@ async function main() {
   homeConfig.blocks = [
     {
       id: '00000000-0000-4000-8000-000000000001',
-      type: 'Banner',
+      type: 'Swiper',
       props: {
-        title: '欢迎使用积木系统',
-        subtitle: '拖拽搭建你的小程序页面',
-        backgroundColor: '#1677ff',
-        textColor: '#ffffff',
-        height: 160,
+        slides: [
+          {
+            id: 's1',
+            image: 'https://via.placeholder.com/750x300/1677ff/ffffff?text=Welcome',
+            title: '欢迎使用积木系统',
+          },
+          {
+            id: 's2',
+            image: 'https://via.placeholder.com/750x300/52c41a/ffffff?text=Build',
+            title: '拖拽搭建你的小程序',
+          },
+        ],
+        height: 200,
+        autoplay: true,
+        interval: 3000,
       },
     },
     {
@@ -67,12 +101,48 @@ async function main() {
         bold: false,
       },
     },
+    {
+      id: '00000000-0000-4000-8000-000000000003',
+      type: 'List',
+      props: {
+        items: [
+          { id: 'i1', title: '功能介绍', description: '模块化组件自由组合' },
+          { id: 'i2', title: '关于我们', description: '了解更多', action: { type: 'page', slug: 'about' } },
+        ],
+        showImage: false,
+        showArrow: true,
+      },
+    },
+  ];
+
+  const aboutConfig = createEmptyPageConfig('关于');
+  aboutConfig.blocks = [
+    {
+      id: '00000000-0000-4000-8000-000000000010',
+      type: 'Banner',
+      props: {
+        title: '关于我们',
+        subtitle: '积木化小程序搭建平台',
+        backgroundColor: '#1677ff',
+        textColor: '#ffffff',
+        height: 160,
+      },
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000011',
+      type: 'Text',
+      props: {
+        content: '通过可视化拖拽，快速搭建微信小程序页面。',
+        fontSize: 16,
+        color: '#333333',
+        align: 'left',
+        bold: false,
+      },
+    },
   ];
 
   await prisma.page.upsert({
-    where: {
-      tenantId_slug: { tenantId: tenant.id, slug: 'home' },
-    },
+    where: { tenantId_slug: { tenantId: tenant.id, slug: 'home' } },
     update: {},
     create: {
       tenantId: tenant.id,
@@ -81,6 +151,20 @@ async function main() {
       status: 'PUBLISHED',
       config: homeConfig,
       publishedConfig: homeConfig,
+      publishedAt: new Date(),
+    },
+  });
+
+  await prisma.page.upsert({
+    where: { tenantId_slug: { tenantId: tenant.id, slug: 'about' } },
+    update: {},
+    create: {
+      tenantId: tenant.id,
+      slug: 'about',
+      title: '关于',
+      status: 'PUBLISHED',
+      config: aboutConfig,
+      publishedConfig: aboutConfig,
       publishedAt: new Date(),
     },
   });

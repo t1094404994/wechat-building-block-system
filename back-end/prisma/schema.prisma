@@ -25,17 +25,22 @@ enum TenantStatus {
 }
 
 model Tenant {
-  id                String       @id @default(uuid())
-  name              String
-  slug              String       @unique
-  wechatAppId       String       @unique @map("wechat_app_id")
-  wechatAppSecret   String       @map("wechat_app_secret")
-  status            TenantStatus @default(ACTIVE)
-  createdAt         DateTime     @default(now()) @map("created_at")
-  updatedAt         DateTime     @updatedAt @map("updated_at")
+  id                    String       @id @default(uuid())
+  name                  String
+  slug                  String       @unique
+  wechatAppId           String       @unique @map("wechat_app_id")
+  wechatAppSecret       String       @map("wechat_app_secret")
+  status                TenantStatus @default(ACTIVE)
+  appConfig             Json         @default("{}") @map("app_config")
+  publishedAppConfig    Json?        @map("published_app_config")
+  themeConfig           Json         @default("{}") @map("theme_config")
+  publishedThemeConfig  Json?        @map("published_theme_config")
+  createdAt             DateTime     @default(now()) @map("created_at")
+  updatedAt             DateTime     @updatedAt @map("updated_at")
 
-  users User[]
-  pages Page[]
+  users  User[]
+  pages  Page[]
+  assets Asset[]
 
   @@map("tenants")
 }
@@ -52,6 +57,7 @@ model User {
 
   tenant       Tenant?       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   pageVersions PageVersion[]
+  assets       Asset[]
 
   @@index([tenantId])
   @@map("users")
@@ -90,4 +96,22 @@ model PageVersion {
 
   @@index([pageId])
   @@map("page_versions")
+}
+
+model Asset {
+  id          String   @id @default(uuid())
+  tenantId    String   @map("tenant_id")
+  filename    String
+  mongoFileId String   @map("mongo_file_id")
+  url         String
+  mimeType    String   @map("mime_type")
+  size        Int
+  createdBy   String?  @map("created_by")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User?  @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@map("assets")
 }

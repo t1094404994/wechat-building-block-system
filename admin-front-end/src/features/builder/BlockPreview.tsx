@@ -1,10 +1,25 @@
 import React from 'react';
 import { Box, Typography } from '@mui/material';
 import type { BlockNode } from '@repo/shared';
-import type { BannerProps, ButtonProps, GridProps, ImageProps, SpacerProps, TextProps } from '@repo/shared';
+import type {
+  BannerProps,
+  ButtonProps,
+  ContainerProps,
+  GridProps,
+  ImageProps,
+  ListProps,
+  SpacerProps,
+  SwiperProps,
+  TextProps,
+} from '@repo/shared';
+import { blockStyleToCss } from '@repo/shared';
 
 interface PreviewBlockProps {
   block: BlockNode;
+}
+
+function mergeStyle(block: BlockNode): React.CSSProperties {
+  return blockStyleToCss(block.style) as React.CSSProperties;
 }
 
 function TextPreview({ block }: PreviewBlockProps) {
@@ -18,6 +33,7 @@ function TextPreview({ block }: PreviewBlockProps) {
         fontWeight: props.bold ? 'bold' : 'normal',
         px: 2,
         py: 1.5,
+        ...mergeStyle(block),
       }}
     >
       {props.content}
@@ -28,7 +44,12 @@ function TextPreview({ block }: PreviewBlockProps) {
 function ImagePreview({ block }: PreviewBlockProps) {
   const props = block.props as ImageProps;
   return (
-    <Box component="img" src={props.src} alt={props.alt} sx={{ width: '100%', height: props.height, objectFit: 'cover' }} />
+    <Box
+      component="img"
+      src={props.src}
+      alt={props.alt}
+      sx={{ width: '100%', height: props.height, objectFit: 'cover', ...mergeStyle(block) }}
+    />
   );
 }
 
@@ -44,11 +65,10 @@ function BannerPreview({ block }: PreviewBlockProps) {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
+        ...mergeStyle(block),
       }}
     >
-      <Typography variant="h6" fontWeight="bold">
-        {props.title}
-      </Typography>
+      <Typography variant="h6" fontWeight="bold">{props.title}</Typography>
       <Typography variant="body2">{props.subtitle}</Typography>
     </Box>
   );
@@ -57,7 +77,7 @@ function BannerPreview({ block }: PreviewBlockProps) {
 function ButtonPreview({ block }: PreviewBlockProps) {
   const props = block.props as ButtonProps;
   return (
-    <Box sx={{ px: 2, py: 1 }}>
+    <Box sx={{ px: 2, py: 1, ...mergeStyle(block) }}>
       <Box
         component="span"
         sx={{
@@ -79,22 +99,49 @@ function ButtonPreview({ block }: PreviewBlockProps) {
 function GridPreview({ block }: PreviewBlockProps) {
   const props = block.props as GridProps;
   return (
+    <Box sx={{ ...mergeStyle(block) }}>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: `repeat(${props.columns}, 1fr)`,
+          gap: `${props.gap}px`,
+          p: 1,
+          minHeight: 60,
+          border: '1px dashed #ccc',
+        }}
+      >
+        {(block.children || []).map((child) => (
+          <BlockPreview key={child.id} block={child} />
+        ))}
+        {!block.children?.length && (
+          <Typography variant="caption" color="text.secondary" sx={{ gridColumn: '1 / -1', textAlign: 'center', py: 2 }}>
+            拖入组件到栅格
+          </Typography>
+        )}
+      </Box>
+    </Box>
+  );
+}
+
+function ContainerPreview({ block }: PreviewBlockProps) {
+  const props = block.props as ContainerProps;
+  return (
     <Box
       sx={{
-        display: 'grid',
-        gridTemplateColumns: `repeat(${props.columns}, 1fr)`,
-        gap: `${props.gap}px`,
-        p: 1,
-        minHeight: 60,
-        border: '1px dashed #ccc',
+        p: `${props.padding}px`,
+        bgcolor: props.backgroundColor === 'transparent' ? undefined : props.backgroundColor,
+        borderRadius: `${props.borderRadius}px`,
+        minHeight: 48,
+        border: '1px dashed #ddd',
+        ...mergeStyle(block),
       }}
     >
       {(block.children || []).map((child) => (
         <BlockPreview key={child.id} block={child} />
       ))}
       {!block.children?.length && (
-        <Typography variant="caption" color="text.secondary" sx={{ gridColumn: '1 / -1', textAlign: 'center', py: 2 }}>
-          拖入组件到栅格
+        <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center', display: 'block', py: 2 }}>
+          拖入组件到容器
         </Typography>
       )}
     </Box>
@@ -103,7 +150,59 @@ function GridPreview({ block }: PreviewBlockProps) {
 
 function SpacerPreview({ block }: PreviewBlockProps) {
   const props = block.props as SpacerProps;
-  return <Box sx={{ height: props.height, bgcolor: '#fafafa' }} />;
+  return <Box sx={{ height: props.height, bgcolor: '#fafafa', ...mergeStyle(block) }} />;
+}
+
+function SwiperPreview({ block }: PreviewBlockProps) {
+  const props = block.props as SwiperProps;
+  const slide = props.slides[0];
+  return (
+    <Box sx={{ ...mergeStyle(block) }}>
+      {slide ? (
+        <Box
+          component="img"
+          src={slide.image}
+          alt={slide.title || ''}
+          sx={{ width: '100%', height: props.height, objectFit: 'cover' }}
+        />
+      ) : (
+        <Box sx={{ height: props.height, bgcolor: '#eee', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Typography variant="caption">轮播 ({props.slides.length} 项)</Typography>
+        </Box>
+      )}
+    </Box>
+  );
+}
+
+function ListPreview({ block }: PreviewBlockProps) {
+  const props = block.props as ListProps;
+  return (
+    <Box sx={{ ...mergeStyle(block) }}>
+      {props.items.map((item) => (
+        <Box
+          key={item.id}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            px: 2,
+            py: 1.5,
+            borderBottom: '1px solid #eee',
+          }}
+        >
+          {props.showImage && item.image && (
+            <Box component="img" src={item.image} sx={{ width: 40, height: 40, mr: 1.5, borderRadius: 1 }} />
+          )}
+          <Box sx={{ flex: 1 }}>
+            <Typography variant="body2">{item.title}</Typography>
+            {item.description && (
+              <Typography variant="caption" color="text.secondary">{item.description}</Typography>
+            )}
+          </Box>
+          {props.showArrow && <Typography variant="caption" color="text.secondary">›</Typography>}
+        </Box>
+      ))}
+    </Box>
+  );
 }
 
 const previewMap: Record<string, React.FC<PreviewBlockProps>> = {
@@ -112,7 +211,10 @@ const previewMap: Record<string, React.FC<PreviewBlockProps>> = {
   Banner: BannerPreview,
   Button: ButtonPreview,
   Grid: GridPreview,
+  Container: ContainerPreview,
   Spacer: SpacerPreview,
+  Swiper: SwiperPreview,
+  List: ListPreview,
 };
 
 export function BlockPreview({ block }: PreviewBlockProps) {

@@ -40,6 +40,15 @@ export function Layout() {
           <Button color="inherit" component={RouterLink} to="/pages">
             页面
           </Button>
+          <Button color="inherit" component={RouterLink} to="/assets">
+            素材
+          </Button>
+          <Button color="inherit" component={RouterLink} to="/settings/app">
+            应用设置
+          </Button>
+          <Button color="inherit" component={RouterLink} to="/settings/theme">
+            主题
+          </Button>
           {user?.role === 'SUPER_ADMIN' && (
             <Button color="inherit" component={RouterLink} to="/tenants">
               租户

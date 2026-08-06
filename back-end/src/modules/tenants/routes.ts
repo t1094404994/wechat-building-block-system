@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { Prisma } from '@prisma/client';
+import { createDefaultAppConfig, createDefaultThemeConfig } from '@repo/shared';
 import { prisma } from '../../lib/prisma';
 import { encrypt } from '../../lib/crypto';
 import {
@@ -20,6 +22,10 @@ const createTenantSchema = z.object({
 });
 
 const updateTenantSchema = createTenantSchema.partial();
+
+function toJson(value: unknown): Prisma.InputJsonObject {
+  return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonObject;
+}
 
 router.get(
   '/',
@@ -65,12 +71,16 @@ router.post(
   requireRoles('SUPER_ADMIN'),
   asyncHandler(async (req: AuthRequest, res) => {
     const data = createTenantSchema.parse(req.body);
+    const defaultApp = createDefaultAppConfig();
+    const defaultTheme = createDefaultThemeConfig();
     const tenant = await prisma.tenant.create({
       data: {
         name: data.name,
         slug: data.slug,
         wechatAppId: data.wechatAppId,
         wechatAppSecret: encrypt(data.wechatAppSecret),
+        appConfig: toJson(defaultApp),
+        themeConfig: toJson(defaultTheme),
       },
       select: {
         id: true,

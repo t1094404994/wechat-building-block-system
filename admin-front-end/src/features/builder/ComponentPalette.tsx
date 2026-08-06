@@ -6,6 +6,9 @@ import ViewCarouselIcon from '@mui/icons-material/ViewCarousel';
 import SmartButtonIcon from '@mui/icons-material/SmartButton';
 import GridViewIcon from '@mui/icons-material/GridView';
 import HeightIcon from '@mui/icons-material/Height';
+import CropSquareIcon from '@mui/icons-material/CropSquare';
+import SwipeIcon from '@mui/icons-material/Swipe';
+import ListIcon from '@mui/icons-material/List';
 import { useDraggable } from '@dnd-kit/core';
 import type { ComponentDefinition, ComponentType } from '@repo/shared';
 import { componentRegistry } from '@repo/shared';
@@ -17,6 +20,9 @@ const iconMap: Record<string, React.ReactNode> = {
   SmartButton: <SmartButtonIcon />,
   GridView: <GridViewIcon />,
   Height: <HeightIcon />,
+  CropSquare: <CropSquareIcon />,
+  Swipe: <SwipeIcon />,
+  List: <ListIcon />,
 };
 
 function DraggableComponentItem({ def }: { def: ComponentDefinition }) {
@@ -43,6 +49,14 @@ interface ComponentPaletteProps {
 }
 
 export function ComponentPalette({ onAdd }: ComponentPaletteProps) {
+  const categories = ['basic', 'layout', 'media', 'business'] as const;
+  const categoryLabels: Record<string, string> = {
+    basic: '基础',
+    layout: '布局',
+    media: '媒体',
+    business: '业务',
+  };
+
   return (
     <Paper sx={{ height: '100%', overflow: 'auto' }}>
       <Box sx={{ p: 2, borderBottom: '1px solid #eee' }}>
@@ -51,13 +65,24 @@ export function ComponentPalette({ onAdd }: ComponentPaletteProps) {
           拖拽或点击添加
         </Typography>
       </Box>
-      <List dense>
-        {componentRegistry.map((def) => (
-          <Box key={def.type} onClick={() => onAdd(def.type)}>
-            <DraggableComponentItem def={def} />
+      {categories.map((cat) => {
+        const items = componentRegistry.filter((c) => c.category === cat);
+        if (!items.length) return null;
+        return (
+          <Box key={cat}>
+            <Typography variant="caption" color="text.secondary" sx={{ px: 2, pt: 1, display: 'block' }}>
+              {categoryLabels[cat]}
+            </Typography>
+            <List dense>
+              {items.map((def) => (
+                <Box key={def.type} onClick={() => onAdd(def.type)}>
+                  <DraggableComponentItem def={def} />
+                </Box>
+              ))}
+            </List>
           </Box>
-        ))}
-      </List>
+        );
+      })}
     </Paper>
   );
 }

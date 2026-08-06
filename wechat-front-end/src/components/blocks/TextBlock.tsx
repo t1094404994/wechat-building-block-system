@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text } from '@tarojs/components';
 import type { BlockNode, TextProps } from '@repo/shared';
+import { blockStyleToCss } from '@repo/shared';
 import './blocks.less';
 
 interface BlockProps {
@@ -11,7 +12,7 @@ interface BlockProps {
 export function TextBlock({ block }: BlockProps) {
   const props = block.props as TextProps;
   return (
-    <View className="block-text" style={block.style as React.CSSProperties}>
+    <View className="block-text" style={blockStyleToCss(block.style) as React.CSSProperties}>
       <Text
         style={{
           fontSize: `${props.fontSize}px`,

@@ -13,10 +13,13 @@ export const env = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   encryptionKey: process.env.ENCRYPTION_KEY || '',
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173,http://localhost:10086',
+  publicBaseUrl: process.env.PUBLIC_BASE_URL || 'http://localhost:3000',
+  mongoUrl: process.env.MONGODB_URI || 'mongodb://localhost:27017/wbs',
+  mongoDbName: process.env.MONGODB_DB || 'wbs',
 };
 
 function assertEnv() {
-  const required = ['databaseUrl', 'jwtSecret'] as const;
+  const required = ['databaseUrl', 'jwtSecret', 'mongoUrl'] as const;
   for (const key of required) {
     if (!env[key]) {
       throw new Error(`Missing required env: ${key}`);
