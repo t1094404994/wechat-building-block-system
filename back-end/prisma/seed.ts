@@ -31,6 +31,8 @@ async function main() {
     selectedColor: '#1677ff',
     backgroundColor: '#ffffff',
     borderStyle: 'black',
+    transition: 'fade',
+    transitionDuration: 280,
     list: [
       { text: '首页', pageSlug: 'home' },
       { text: '关于', pageSlug: 'about' },

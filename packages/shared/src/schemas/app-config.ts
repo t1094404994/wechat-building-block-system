@@ -11,6 +11,9 @@ export const windowConfigSchema = z.object({
 
 export type WindowConfig = z.infer<typeof windowConfigSchema>;
 
+export const TAB_TRANSITION_TYPES = ['none', 'fade', 'slide', 'slide-up', 'zoom'] as const;
+export type TabTransitionType = (typeof TAB_TRANSITION_TYPES)[number];
+
 export const tabBarItemSchema = z.object({
   text: z.string().min(1).max(10),
   iconPath: z.string().optional(),
@@ -27,6 +30,10 @@ export const tabBarConfigSchema = z.object({
   backgroundColor: z.string().default('#ffffff'),
   borderStyle: z.enum(['black', 'white']).default('black'),
   list: z.array(tabBarItemSchema).max(5).default([]),
+  /** Tab 切换过渡动画 */
+  transition: z.enum(TAB_TRANSITION_TYPES).default('fade'),
+  /** 动画时长 (ms) */
+  transitionDuration: z.number().min(100).max(1000).default(280),
 });
 
 export type TabBarConfig = z.infer<typeof tabBarConfigSchema>;

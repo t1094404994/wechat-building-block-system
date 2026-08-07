@@ -153,7 +153,7 @@ class ApiClient {
     return this.request<{ page: PageDetail }>(`/pages/${id}`);
   }
 
-  createPage(data: { slug: string; title: string }) {
+  createPage(data: { slug: string; title: string; config?: PageConfig }) {
     return this.request<{ page: PageDetail }>('/pages', {
       method: 'POST',
       body: JSON.stringify(data),

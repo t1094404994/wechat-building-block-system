@@ -11,3 +11,4 @@ export {
 } from './registry';
 export type { ComponentDefinition, PropFieldMeta, PropFieldType } from './registry';
 export * from './utils/block-tree';
+export * from './templates/page-templates';

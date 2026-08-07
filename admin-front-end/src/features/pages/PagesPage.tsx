@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Box,
   Button,
@@ -7,6 +7,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  Grid,
   IconButton,
   Paper,
   Table,
@@ -22,26 +23,54 @@ import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
+import {
+  buildPageFromTemplate,
+  pageTemplates,
+  type PageTemplate,
+} from '@repo/shared';
 import { api } from '../../lib/api';
 import { useAuth } from '../../app/AuthProvider';
+
+const CATEGORY_LABEL: Record<PageTemplate['category'], string> = {
+  basic: '基础',
+  business: '业务',
+  marketing: '营销',
+};
 
 export function PagesPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { tenantId, user } = useAuth();
+  const effectiveTenantId = user?.role === 'SUPER_ADMIN' ? tenantId : user?.tenantId || tenantId;
   const [open, setOpen] = useState(false);
   const [slug, setSlug] = useState('');
   const [title, setTitle] = useState('');
+  const [backgroundColor, setBackgroundColor] = useState('#f5f5f5');
+  const [templateId, setTemplateId] = useState('blank');
+  const [category, setCategory] = useState<'all' | PageTemplate['category']>('all');
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
+  const filteredTemplates = useMemo(
+    () => (category === 'all' ? pageTemplates : pageTemplates.filter((t) => t.category === category)),
+    [category]
+  );
+
+  const selectedTemplate = useMemo(
+    () => pageTemplates.find((t) => t.id === templateId) || pageTemplates[0],
+    [templateId]
+  );
+
   const { data, isLoading } = useQuery({
-    queryKey: ['pages', tenantId],
+    queryKey: ['pages', effectiveTenantId],
     queryFn: () => api.getPages(),
-    enabled: Boolean(tenantId) || user?.role === 'SUPER_ADMIN',
+    enabled: Boolean(effectiveTenantId),
   });
 
   const createMutation = useMutation({
-    mutationFn: () => api.createPage({ slug, title }),
+    mutationFn: () => {
+      const config = buildPageFromTemplate(templateId, { title, backgroundColor });
+      return api.createPage({ slug, title, config });
+    },
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['pages'] });
       setOpen(false);
@@ -62,15 +91,38 @@ export function PagesPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['pages'] }),
   });
 
-  if (user?.role === 'SUPER_ADMIN' && !tenantId) {
-    return <Typography color="text.secondary">请先在顶部选择租户</Typography>;
+  const openCreate = () => {
+    setTemplateId('blank');
+    setCategory('all');
+    setSlug('');
+    setTitle('');
+    setBackgroundColor('#f5f5f5');
+    setOpen(true);
+  };
+
+  const selectTemplate = (tpl: PageTemplate) => {
+    setTemplateId(tpl.id);
+    setSlug((prev) => prev || tpl.suggestedSlug);
+    setTitle((prev) => prev || tpl.suggestedTitle);
+    if (tpl.id !== 'blank') {
+      const built = tpl.build();
+      setBackgroundColor(built.meta.backgroundColor || '#f5f5f5');
+    }
+  };
+
+  if (!effectiveTenantId) {
+    return (
+      <Typography color="text.secondary">
+        {user?.role === 'SUPER_ADMIN' ? '请先在顶部选择租户' : '未绑定租户'}
+      </Typography>
+    );
   }
 
   return (
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
         <Typography variant="h5">页面管理</Typography>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={() => setOpen(true)}>
+        <Button variant="contained" startIcon={<AddIcon />} onClick={openCreate}>
           新建页面
         </Button>
       </Box>
@@ -128,14 +180,77 @@ export function PagesPage() {
         </Table>
       </Paper>
 
-      <Dialog open={open} onClose={() => setOpen(false)}>
+      <Dialog open={open} onClose={() => setOpen(false)} maxWidth="md" fullWidth>
         <DialogTitle>新建页面</DialogTitle>
-        <DialogContent sx={{ minWidth: 360, pt: 1 }}>
+        <DialogContent sx={{ pt: 1 }}>
+          <Typography variant="subtitle2" sx={{ mb: 1 }}>
+            选择模板
+          </Typography>
+          <Box sx={{ display: 'flex', gap: 1, mb: 2, flexWrap: 'wrap' }}>
+            <Chip
+              label="全部"
+              size="small"
+              color={category === 'all' ? 'primary' : 'default'}
+              onClick={() => setCategory('all')}
+            />
+            {(Object.keys(CATEGORY_LABEL) as PageTemplate['category'][]).map((key) => (
+              <Chip
+                key={key}
+                label={CATEGORY_LABEL[key]}
+                size="small"
+                color={category === key ? 'primary' : 'default'}
+                onClick={() => setCategory(key)}
+              />
+            ))}
+          </Box>
+          <Grid container spacing={1.5} sx={{ mb: 2 }}>
+            {filteredTemplates.map((tpl) => {
+              const selected = tpl.id === templateId;
+              return (
+                <Grid item xs={6} sm={4} md={3} key={tpl.id}>
+                  <Paper
+                    variant="outlined"
+                    onClick={() => selectTemplate(tpl)}
+                    sx={{
+                      p: 1.5,
+                      cursor: 'pointer',
+                      borderColor: selected ? 'primary.main' : 'divider',
+                      borderWidth: selected ? 2 : 1,
+                      bgcolor: selected ? 'rgba(22,119,255,0.04)' : 'background.paper',
+                      height: '100%',
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        height: 48,
+                        borderRadius: 1,
+                        mb: 1,
+                        background: `linear-gradient(135deg, ${tpl.previewColor}, ${tpl.previewColor}99)`,
+                      }}
+                    />
+                    <Typography variant="subtitle2">{tpl.name}</Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {tpl.description}
+                    </Typography>
+                  </Paper>
+                </Grid>
+              );
+            })}
+          </Grid>
+
+          <Typography variant="subtitle2" sx={{ mb: 1 }}>
+            定制信息
+            {selectedTemplate && (
+              <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
+                基于「{selectedTemplate.name}」，创建后可在搭建器继续调整
+              </Typography>
+            )}
+          </Typography>
           <TextField
             fullWidth
             label="Slug"
             margin="dense"
-            placeholder="home"
+            placeholder={selectedTemplate?.suggestedSlug || 'home'}
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
             helperText="小写字母、数字、连字符"
@@ -147,6 +262,14 @@ export function PagesPage() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
+          <TextField
+            fullWidth
+            label="背景色"
+            type="color"
+            margin="dense"
+            value={backgroundColor}
+            onChange={(e) => setBackgroundColor(e.target.value)}
+          />
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setOpen(false)}>取消</Button>
@@ -155,7 +278,7 @@ export function PagesPage() {
             onClick={() => createMutation.mutate()}
             disabled={!slug || !title || createMutation.isPending}
           >
-            创建
+            创建并编辑
           </Button>
         </DialogActions>
       </Dialog>

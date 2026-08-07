@@ -1,0 +1,76 @@
+.page-transition {
+  min-height: inherit;
+}
+
+.page-transition--fade {
+  animation: wbs-fade-in var(--page-transition-ms, 280ms) ease both;
+}
+
+.page-transition--slide.page-transition--from-right {
+  animation: wbs-slide-from-right var(--page-transition-ms, 280ms) ease both;
+}
+
+.page-transition--slide.page-transition--from-left {
+  animation: wbs-slide-from-left var(--page-transition-ms, 280ms) ease both;
+}
+
+.page-transition--slide-up {
+  animation: wbs-slide-up var(--page-transition-ms, 280ms) ease both;
+}
+
+.page-transition--zoom {
+  animation: wbs-zoom-in var(--page-transition-ms, 280ms) ease both;
+}
+
+@keyframes wbs-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes wbs-slide-from-right {
+  from {
+    opacity: 0.6;
+    transform: translateX(24%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes wbs-slide-from-left {
+  from {
+    opacity: 0.6;
+    transform: translateX(-24%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes wbs-slide-up {
+  from {
+    opacity: 0.5;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wbs-zoom-in {
+  from {
+    opacity: 0.5;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

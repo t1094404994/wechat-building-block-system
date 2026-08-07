@@ -13,6 +13,8 @@ interface CustomTabBarProps {
 export function CustomTabBar({ tabBar, currentSlug, homePageSlug }: CustomTabBarProps) {
   if (!tabBar.enabled || !tabBar.list.length) return null;
 
+  const currentIndex = tabBar.list.findIndex((item) => item.pageSlug === currentSlug);
+
   return (
     <View
       className="custom-tab-bar"
@@ -21,17 +23,28 @@ export function CustomTabBar({ tabBar, currentSlug, homePageSlug }: CustomTabBar
         borderTopColor: tabBar.borderStyle === 'black' ? '#e5e5e5' : '#fff',
       }}
     >
-      {tabBar.list.map((item) => {
+      {tabBar.list.map((item, index) => {
         const selected = item.pageSlug === currentSlug;
         const color = selected ? tabBar.selectedColor : tabBar.color;
         const icon = selected ? item.selectedIconPath || item.iconPath : item.iconPath;
         return (
           <View
-            key={item.pageSlug}
+            key={`${item.pageSlug}-${index}`}
             className="custom-tab-bar__item"
             onClick={() => {
               if (item.pageSlug === currentSlug) return;
-              navigateToPage(item.pageSlug, homePageSlug);
+              const direction =
+                currentIndex < 0
+                  ? 'none'
+                  : index > currentIndex
+                    ? 'left'
+                    : 'right';
+              navigateToPage(item.pageSlug, {
+                homePageSlug,
+                transition: tabBar.transition || 'fade',
+                transitionDuration: tabBar.transitionDuration ?? 280,
+                direction,
+              });
             }}
           >
             {icon ? (

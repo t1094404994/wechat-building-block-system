@@ -212,6 +212,19 @@ export function AppSettingsPage() {
             </Button>
             <TextField
               fullWidth
+              label="背景色"
+              type="color"
+              margin="dense"
+              value={config.tabBar.backgroundColor}
+              onChange={(e) =>
+                setConfig({
+                  ...config,
+                  tabBar: { ...config.tabBar, backgroundColor: e.target.value },
+                })
+              }
+            />
+            <TextField
+              fullWidth
               label="未选中颜色"
               type="color"
               margin="dense"
@@ -236,6 +249,68 @@ export function AppSettingsPage() {
                 })
               }
             />
+            <TextField
+              fullWidth
+              select
+              label="切换动画"
+              margin="dense"
+              value={config.tabBar.transition || 'fade'}
+              onChange={(e) =>
+                setConfig({
+                  ...config,
+                  tabBar: {
+                    ...config.tabBar,
+                    transition: e.target.value as AppConfig['tabBar']['transition'],
+                  },
+                })
+              }
+              SelectProps={{ native: true }}
+              helperText="Tab 切换时页面内容的过渡效果"
+            >
+              <option value="none">无动画</option>
+              <option value="fade">淡入</option>
+              <option value="slide">左右滑动</option>
+              <option value="slide-up">上滑浮现</option>
+              <option value="zoom">缩放</option>
+            </TextField>
+            <TextField
+              fullWidth
+              type="number"
+              label="动画时长 (ms)"
+              margin="dense"
+              value={config.tabBar.transitionDuration ?? 280}
+              inputProps={{ min: 100, max: 1000, step: 20 }}
+              onChange={(e) =>
+                setConfig({
+                  ...config,
+                  tabBar: {
+                    ...config.tabBar,
+                    transitionDuration: Number(e.target.value) || 280,
+                  },
+                })
+              }
+              disabled={!config.tabBar.transition || config.tabBar.transition === 'none'}
+            />
+            <TextField
+              fullWidth
+              select
+              label="边框样式"
+              margin="dense"
+              value={config.tabBar.borderStyle}
+              onChange={(e) =>
+                setConfig({
+                  ...config,
+                  tabBar: {
+                    ...config.tabBar,
+                    borderStyle: e.target.value as 'black' | 'white',
+                  },
+                })
+              }
+              SelectProps={{ native: true }}
+            >
+              <option value="black">深色边框</option>
+              <option value="white">浅色边框</option>
+            </TextField>
           </Paper>
         </Grid>
       </Grid>

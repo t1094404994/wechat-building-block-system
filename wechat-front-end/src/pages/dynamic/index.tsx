@@ -5,6 +5,7 @@ import { BlockRenderer } from '../../engine/BlockRenderer';
 import { usePageConfig } from '../../engine/usePageConfig';
 import { useAppContext } from '../../engine/AppConfigProvider';
 import { CustomTabBar } from '../../components/CustomTabBar';
+import { PageTransition } from '../../components/PageTransition';
 import './index.less';
 
 function DynamicPage() {
@@ -41,7 +42,9 @@ function DynamicPage() {
       className={`dynamic-page${tabEnabled ? ' dynamic-page--with-tabbar' : ''}`}
       style={{ backgroundColor: config.meta.backgroundColor || '#f5f5f5' }}
     >
-      <BlockRenderer blocks={config.blocks} />
+      <PageTransition>
+        <BlockRenderer blocks={config.blocks} />
+      </PageTransition>
       <CustomTabBar
         tabBar={appConfig.tabBar}
         currentSlug={slug}
